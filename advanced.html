@@ -270,8 +270,8 @@ let viewMode = localStorage.getItem(VIEW_KEY) || "all";
 
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"byId":{}}'); }
-catch { progress = { byId:{} }; }
-if (!progress.byId) progress.byId = {};
+catch { progress = { byId:Object.create(null) }; }
+progress.byId = Object.assign(Object.create(null), progress.byId || {});
 
 let setterStars = {};
 try { setterStars = JSON.parse(localStorage.getItem(STARS_KEY) || "{}"); }
@@ -416,7 +416,7 @@ function applyHardFilters(list){
 
 /* ===================== DATA LOAD ===================== */
 function updateLoadButton(){
-  const hasBatch = !!localStorage.getItem(BATCH_CSV_KEY);
+  const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
   document.getElementById("loadBtn").textContent = hasBatch ? "Replace CSV" : "Load CSV";
 }
 
@@ -430,30 +430,67 @@ function showNoBatch(){
   updateLoadButton();
 }
 
+/* Flexible CSV headers: ignore case, spaces, underscores and hyphens. */
+function normalizeHeader(name){
+  return String(name).replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function csvValue(row, ...aliases){
+  for (const alias of aliases){
+    const value = String(row[normalizeHeader(alias)] ?? "").trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+/* Store clue text without trailing numeric crossword enumerations. */
+function stripEnumeration(clue){
+  return String(clue).trim().replace(/(?:\s*\(\s*\d+(?:\s*[,\-–—]\s*\d+)*\s*\))+\s*$/, "").trim();
+}
+
 function rowsToClues(rows){
-  return rows.map(r=>{
-    const id = r.id || r.Id || r.ID || "";
-    const clue = r.clue || r.Clue || "";
-    const ans  = r.answer || r.Answer || "";
-    const writer = r["Setter Name"] || r.setter_name || r.Writer || r.setter || "";
+  const normalized = rows.map(r => {
+    const row = Object.create(null);
+    for (const [key, value] of Object.entries(r)){
+      const k = normalizeHeader(key);
+      if (!row[k] || !String(row[k]).trim()) row[k] = value;
+    }
+    return row;
+  });
+  const originalId = r => csvValue(r, "id", "clue_id", "parent_clue_id");
+  const reserved = new Set(normalized.map(originalId).filter(Boolean));
+  const used = new Set();
+  return normalized.map((r, index)=>{
+    const parentId = originalId(r);
+    const clue = stripEnumeration(csvValue(r, "clue", "clue_text", "question"));
+    const ans = csvValue(r, "answer", "solution");
+    const writer = csvValue(r, "setter_name", "setter", "writer", "author", "writer_name", "author_name", "compiler", "compiler_name");
+    if (!clue || !ans) return null;
 
-    const saved = progress.byId[id] || {};
+    // Deterministic for the saved CSV, including duplicate clues and IDs.
+    // Keep existing genuine IDs for backwards-compatible saved progress.
+    let id = parentId;
+    if (!id || used.has(id)){
+      id = `__cluesmash_row_${index + 1}`;
+      while (reserved.has(id) || used.has(id)) id += "_";
+    }
+    used.add(id);
+    const saved = Object.prototype.hasOwnProperty.call(progress.byId, id) ? progress.byId[id] : {};
     return {
-      Id: String(id).trim(),
-      Clue: String(clue).trim(),
-      Answer: String(ans).trim(),
-      Writer: String(writer).trim(),
-
-      Hints: String(r.hints || r.Hints || "").trim(),
-      CreatorUserId: String(r.creator_user_id || r.CreatorUserId || r["Creator User ID"] || "").trim(),
-      SetterSocialHandles: String(r.setter_social_handles || r["Social Handles"] || r.social_handles || "").trim(),
-      WorkshopCirclePostUrl: String(r.workshop_circle_post_url || r["Play Link"] || r.play_link || "").trim(),
-
+      Id: id,
+      ParentClueId: parentId,
+      Clue: clue,
+      Answer: ans,
+      Writer: writer,
+      Hints: csvValue(r, "hints", "hint"),
+      CreatorUserId: csvValue(r, "creator_user_id"),
+      SetterSocialHandles: csvValue(r, "setter_social_handles", "social_handles"),
+      WorkshopCirclePostUrl: csvValue(r, "workshop_circle_post_url", "play_link"),
       Assessment: String(saved.Assessment || "").trim(),
       Note: String(saved.Note || "").trim(),
       UpdatedAt: Number(saved.UpdatedAt || 0) || 0
     };
-  }).filter(r => r.Id && r.Clue && r.Answer);
+  }).filter(Boolean);
 }
 
 function parseCSVText(text){
@@ -512,7 +549,7 @@ function handleCSVFile(file){
       return;
     }
 
-    const hasBatch = !!localStorage.getItem(BATCH_CSV_KEY);
+    const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
     if (hasBatch && !confirm("Replace the current CSV? This will clear the current assessments and notes. Setter stars will stay.")){
       return;
     }
@@ -521,7 +558,7 @@ function handleCSVFile(file){
     localStorage.removeItem(PROGRESS_KEY);
     localStorage.removeItem(VIEW_KEY);
     localStorage.removeItem(LAST_EXPORT_KEY);
-    progress = { byId:{} };
+    progress = { byId:Object.create(null) };
     viewMode = "all";
     history.length = 0;
 
@@ -704,7 +741,7 @@ function exportCSV(){
     creator_user_id: c.CreatorUserId,
     setter_name: c.Writer,
     setter_social_handles: c.SetterSocialHandles,
-    parent_clue_id: c.Id,
+    parent_clue_id: c.ParentClueId,
     workshop_circle_post_url: c.WorkshopCirclePostUrl,
     assessment: c.Assessment,
     note: c.Note
