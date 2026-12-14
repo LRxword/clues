@@ -14,205 +14,205 @@
 
 <!-- Embedded Manifest -->
 <link rel="manifest" href='data:application/manifest+json,{
-  "name":"cluesmash",
-  "short_name":"cluesmash",
-  "display":"standalone",
-  "background_color":"#cce7ff",
-  "theme_color":"#cce7ff",
-  "icons":[
-    {
-      "src":"icon.png",
-      "sizes":"512x512",
-      "type":"image/png"
-    }
-  ]
+ "name":"cluesmash",
+ "short_name":"cluesmash",
+ "display":"standalone",
+ "background_color":"#cce7ff",
+ "theme_color":"#cce7ff",
+ "icons":[
+   {
+     "src":"icon.png",
+     "sizes":"512x512",
+     "type":"image/png"
+   }
+ ]
 }'>
 
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
 <script src="https://hammerjs.github.io/dist/hammer.min.js"></script>
 <style>
-  /* Base */
-  body {
-    margin: 0;
-    font-family: 'Montserrat', sans-serif;
-    background: #cce7ff;
-    min-height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    padding: 1.4rem 1rem 6.2rem;
-    color: white;
-    user-select: none;
-    overflow-x: hidden;
-  }
-  body.modal-open { position: fixed; width: 100%; overflow: hidden; }
+/* Base */
+body {
+margin: 0;
+font-family: 'Montserrat', sans-serif;
+background: #cce7ff;
+min-height: 100dvh;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 1.4rem 1rem 6.2rem;
+color: white;
+user-select: none;
+overflow-x: hidden;
+}
+body.modal-open { position: fixed; width: 100%; overflow: hidden; }
 
-  #title-wrapper { margin-bottom: 0.5rem; }
-  #title-wrapper img { height: 38px; }
+#title-wrapper { margin-bottom: 0.5rem; }
+#title-wrapper img { height: 38px; }
 
-  /* Tabs */
-  #tabs { display: flex; gap: 0.75rem; margin-bottom: 0.6rem; }
-  .tab {
-    padding: 0.42rem 0.95rem;
-    font-size: 0.95rem;
-    font-weight: 700;
-    border-radius: 18px;
-    cursor: pointer;
-    background: #fff;
-    color: #000;
-    border: 2px solid #000;
-    box-shadow: 4px 4px 0 #000;
-  }
-  .tab.active { background: #fff2b3; }
+/* Tabs */
+#tabs { display: flex; gap: 0.75rem; margin-bottom: 0.6rem; }
+.tab {
+padding: 0.42rem 0.95rem;
+font-size: 0.95rem;
+font-weight: 700;
+border-radius: 18px;
+cursor: pointer;
+background: #fff;
+color: #000;
+border: 2px solid #000;
+box-shadow: 4px 4px 0 #000;
+}
+.tab.active { background: #fff2b3; }
 
-  /* Counts + progress */
-  #assessmentCounts { font-size: 1rem; margin-bottom: 0.35rem; color: #222; }
-  #progress {
-    width: 90vw; max-width: 460px; height: 5px;
-    background: rgba(255,255,255,0.35);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  #progressBar { height: 100%; width: 0%; background: #ffe6e6; transition: width 0.25s ease; }
-  #progressCount { font-size: 1.05rem; margin: 0.65rem 0 0.95rem; color: #222; }
+/* Counts + progress */
+#assessmentCounts { font-size: 1rem; margin-bottom: 0.35rem; color: #222; }
+#progress {
+width: 90vw; max-width: 460px; height: 5px;
+background: rgba(255,255,255,0.35);
+border-radius: 999px;
+overflow: hidden;
+}
+#progressBar { height: 100%; width: 0%; background: #ffe6e6; transition: width 0.25s ease; }
+#progressCount { font-size: 1.05rem; margin: 0.65rem 0 0.95rem; color: #222; }
 
-  /* Card */
-  #card {
-    background: white;
-    color: #222;
-    border: 3px solid #000;
-    border-radius: 22px;
-    padding: 1.55rem 1.35rem 1.65rem;
-    font-size: 1.35rem;
-    line-height: 1.55;
-    box-shadow: 6px 6px 0 #000;
-    text-align: center;
-    width: 78vw;
-    max-width: 360px;
-    margin-bottom: 1.25rem;
-    transition: transform 0.4s ease, opacity 0.4s ease;
-  }
-  #card.swipe-left  { transform: translateX(-150%) rotate(-20deg); opacity: 0; }
-  #card.swipe-right { transform: translateX(150%) rotate(20deg); opacity: 0; }
-  #card.swipe-down  { transform: translateY(150%) rotate(15deg); opacity: 0; }
+/* Card */
+#card {
+background: white;
+color: #222;
+border: 3px solid #000;
+border-radius: 22px;
+padding: 1.55rem 1.35rem 1.65rem;
+font-size: 1.35rem;
+line-height: 1.55;
+box-shadow: 6px 6px 0 #000;
+text-align: center;
+width: 78vw;
+max-width: 360px;
+margin-bottom: 1.25rem;
+transition: transform 0.4s ease, opacity 0.4s ease;
+}
+#card.swipe-left  { transform: translateX(-150%) rotate(-20deg); opacity: 0; }
+#card.swipe-right { transform: translateX(150%) rotate(20deg); opacity: 0; }
+#card.swipe-down  { transform: translateY(150%) rotate(15deg); opacity: 0; }
 
-  /* Pane spacing */
-  .clueLine { margin: 0 0 1.2rem 0; font-weight: 400; }
-  .answerLine { margin: 0 0 1.2rem 0; }
+/* Pane spacing */
+.clueLine { margin: 0 0 1.2rem 0; font-weight: 400; }
+.answerLine { margin: 0 0 1.2rem 0; }
 
-  #writer {
-    margin: 0;
-    font-size: 1.05rem;
-    color: #555;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.45rem;
-  }
+#writer {
+margin: 0;
+font-size: 1.05rem;
+color: #555;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 0.45rem;
+}
 
-  /* Enumeration same font/size as clue */
-  .enum {
-    font: inherit;
-    font-size: inherit;
-    font-weight: 400;
-    color: inherit;
-    opacity: 0.95;
-    white-space: nowrap;
-    margin-left: 0.2rem;
-  }
+/* Enumeration same font/size as clue */
+.enum {
+font: inherit;
+font-size: inherit;
+font-weight: 400;
+color: inherit;
+opacity: 0.95;
+white-space: nowrap;
+margin-left: 0.2rem;
+}
 
-  /* Answer / hint */
-  #answer {
-    cursor: pointer;
-    padding: 0.45em 1.45em;
-    border-radius: 12px;
-    background: black;
-    color: black;
-    letter-spacing: 0.18em;
-    display: inline-block;
-    white-space: pre-wrap;
-    font-size: 1.2rem;
-    line-height: 1.4;
-  }
-  #answer.revealed { background: none; color: #222; letter-spacing: normal; }
-  #answer.hintShown { background: #fff; color: #3366cc; letter-spacing: normal; }
+/* Answer / hint */
+#answer {
+cursor: pointer;
+padding: 0.45em 1.45em;
+border-radius: 12px;
+background: black;
+color: black;
+letter-spacing: 0.18em;
+display: inline-block;
+white-space: pre-wrap;
+font-size: 1.2rem;
+line-height: 1.4;
+}
+#answer.revealed { background: none; color: #222; letter-spacing: normal; }
+#answer.hintShown { background: #fff; color: #3366cc; letter-spacing: normal; }
 
-  /* Stars */
-  .setterStar { font-size: 1.15rem; transform: translateY(1px); }
-  .setterStar.starred { color: #f4c430; opacity: 1; }
-  .setterStar.unstarred { color: #999; opacity: 0.35; }
+/* Stars */
+.setterStar { font-size: 1.15rem; transform: translateY(1px); }
+.setterStar.starred { color: #f4c430; opacity: 1; }
+.setterStar.unstarred { color: #999; opacity: 0.35; }
 
-  /* Emoji controls */
-  #buttons { display: flex; gap: 2.4rem; font-size: 2.15rem; align-items: center; margin-bottom: 0.9rem; }
-  .emoji-btn { cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
+/* Emoji controls */
+#buttons { display: flex; gap: 2.4rem; font-size: 2.15rem; align-items: center; margin-bottom: 0.9rem; }
+.emoji-btn { cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
 
-  /* Bottom fixed buttons */
-  #bottomButtons { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; z-index: 10; }
-  #bottomButtons button {
-    flex: 1;
-    padding: 1rem;
-    font-size: 1.05rem;
-    font-weight: 700;
-    color: white;
-    border: none;
-    cursor: pointer;
-  }
-  #exportBtn { background: #222; }
-  #resetBtn { background: #e53935; }
+/* Bottom fixed buttons */
+#bottomButtons { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; z-index: 10; }
+#bottomButtons button {
+flex: 1;
+padding: 1rem;
+font-size: 1.05rem;
+font-weight: 700;
+color: white;
+border: none;
+cursor: pointer;
+}
+#exportBtn { background: #222; }
+#loadBtn { background: #e53935; }
 
-  /* Flash */
-  #flashMessage {
-    position: fixed;
-    top: 40%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 4.6rem;
-    opacity: 0;
-    transition: opacity 0.25s ease, transform 0.25s ease;
-    pointer-events: none;
-    z-index: 999;
-  }
-  #flashMessage.show { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+/* Flash */
+#flashMessage {
+position: fixed;
+top: 40%;
+left: 50%;
+transform: translate(-50%, -50%);
+font-size: 4.6rem;
+opacity: 0;
+transition: opacity 0.25s ease, transform 0.25s ease;
+pointer-events: none;
+z-index: 999;
+}
+#flashMessage.show { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
 
-  /* Notes overlay */
-  #noteOverlay {
-    display: none;
-    position: fixed;
-    top: 18%;
-    left: 50%;
-    transform: translateX(-50%);
-    width: 80%;
-    max-width: 320px;
-    background: white;
-    color: #222;
-    border-radius: 20px;
-    padding: 1.2rem;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
-    z-index: 1000;
-    border: 3px solid #000;
-  }
-  #noteText {
-    width: 92%;
-    height: 110px;
-    font-size: 1.1rem;
-    padding: 0.6rem;
-    border: 2px solid #000;
-    border-radius: 10px;
-    resize: none;
-    font-family: inherit;
-  }
-  #noteOverlay button {
-    margin-top: 0.85rem;
-    width: 100%;
-    padding: 0.7rem;
-    background: #222;
-    color: #fff;
-    border: none;
-    border-radius: 10px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+/* Notes overlay */
+#noteOverlay {
+display: none;
+position: fixed;
+top: 18%;
+left: 50%;
+transform: translateX(-50%);
+width: 80%;
+max-width: 320px;
+background: white;
+color: #222;
+border-radius: 20px;
+padding: 1.2rem;
+box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+z-index: 1000;
+border: 3px solid #000;
+}
+#noteText {
+width: 92%;
+height: 110px;
+font-size: 1.1rem;
+padding: 0.6rem;
+border: 2px solid #000;
+border-radius: 10px;
+resize: none;
+font-family: inherit;
+}
+#noteOverlay button {
+margin-top: 0.85rem;
+width: 100%;
+padding: 0.7rem;
+background: #222;
+color: #fff;
+border: none;
+border-radius: 10px;
+font-weight: 700;
+cursor: pointer;
+}
   #noteActions {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px}
   #showThoughts[hidden] {display:none}
   #showThoughts[hidden] + #noteSaveBtn {grid-column:1 / -1}
@@ -229,8 +229,8 @@
 <div id="title-wrapper"><img src="https://i.imgur.com/3cTvC1h.png" alt="logo"></div>
 
 <div id="tabs">
-  <div class="tab" data-view="all">All</div>
-  <div class="tab" data-view="stars">Stars</div>
+<div class="tab" data-view="all">All</div>
+<div class="tab" data-view="stars">Stars</div>
 </div>
 
 <div id="assessmentCounts">No: 0 | Workshop: 0 | Perfect: 0</div>
@@ -241,16 +241,17 @@
 <div id="card" style="display:none;"></div>
 
 <div id="buttons">
-  <span class="emoji-btn" id="btnNo" aria-label="No">❌</span>
-  <span class="emoji-btn" id="btnWorkshop" aria-label="Workshop">💡</span>
-  <span class="emoji-btn" id="btnPerfect" aria-label="Perfect">⭐</span>
-  <span class="emoji-btn" id="btnNote" aria-label="Note">✏️</span>
-  <span class="emoji-btn" id="btnUndo" aria-label="Undo">↩️</span>
+<span class="emoji-btn" id="btnNo" aria-label="No">❌</span>
+<span class="emoji-btn" id="btnWorkshop" aria-label="Workshop">💡</span>
+<span class="emoji-btn" id="btnPerfect" aria-label="Perfect">⭐</span>
+<span class="emoji-btn" id="btnNote" aria-label="Note">✏️</span>
+<span class="emoji-btn" id="btnUndo" aria-label="Undo">↩️</span>
 </div>
 
 <div id="bottomButtons">
-  <button id="exportBtn">Download CSV</button>
-  <button id="resetBtn">Reset</button>
+<button id="exportBtn">Download CSV</button>
+<button id="loadBtn">Load CSV</button>
+<input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
 </div>
 
 <div id="noteOverlay">
@@ -263,13 +264,12 @@
 
 <script>
 /* ===================== CONFIG ===================== */
-const SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsSUD7PgliCuhNkFFA3nyjes14LHlg1Gp2wuLlG5DU6FIp4CwP0lbrmGLuGe_DlhlbdM6fh_xwb2sZ/pub?output=csv";
-
 const PROGRESS_KEY = "clueMatch_simple_v1";
 const VIEW_KEY = "clueMatchView";
 const STARS_KEY = "clueMatchSetterStars";
 const LAST_EXPORT_KEY = "cluesmash_lastExportedAt";
+const BATCH_CSV_KEY = "cluesmash_loadedCSV_v1";
+const BATCH_NAME_KEY = "cluesmash_loadedCSVName_v1";
 
 const INITIAL_STARS = ["Adam Boyd","Adrian Paris","Adrián París","Alex Ritter","Amanda C","Andrew Phelps","Annie R","Arbel Feldman","Ayylexis","B N Z","Bill Lash","Billy Frank","CactusKex","Campbell H","Campsite","Cole Baron","Dan Heath","David Hassine","Dean Harding","Doug Thompson","Dr W","Dr_H","Eamonn S","Emilia D","Emily C","Ethan R","Eulerian","Felix H :)","Gabriel K.","Gregory Lewis","hattie","hevorius","HFGO","Holypeanut","Jack Porter","jaimen","Jake Burrow","James & Ollie","Jamie T","Jasel","Jay","JimbieP","Jo J","Jo O","Jody O","Johnny Quarrie","jojo!","jvsn89","Kelly Hicks","Lee Hoe","Lucy","Luminoid","Martin","Mattasdqwe","mattLOLd","maya00","mayasibul00","NatalyBenderskyShalem","Nate Mizelle","NateMiz","Nixfriarr","null","Óin Stoch","Oren","Pete Bowdon","Pete Craw","Peter Green","Phil McLean","Rob D","Rusty","Ryan Gittins","saintmark_w","Sam Mount (Kaldar)","Schrödie’s Cat","Seivad","sngpretzel","Stevie Reed","Supware","Tanner Burton","That Observer","Tyler Hopp","Tyr","vaughn","ventimony","Bluejay","hurblub"];
 
@@ -282,8 +282,8 @@ let viewMode = localStorage.getItem(VIEW_KEY) || "all";
 
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"byId":{}}'); }
-catch { progress = { byId:{} }; }
-if (!progress.byId) progress.byId = {};
+catch { progress = { byId:Object.create(null) }; }
+progress.byId = Object.assign(Object.create(null), progress.byId || {});
 
 let setterStars = {};
 try { setterStars = JSON.parse(localStorage.getItem(STARS_KEY) || "{}"); }
@@ -302,400 +302,482 @@ const progressCount = document.getElementById("progressCount");
 
 function buzz(ms=20){ if (navigator.vibrate) navigator.vibrate(ms); }
 function flashEmoji(e){
-  flash.textContent = e;
-  flash.classList.add("show");
-  setTimeout(()=>flash.classList.remove("show"), 450);
+flash.textContent = e;
+flash.classList.add("show");
+setTimeout(()=>flash.classList.remove("show"), 450);
 }
 
 function writerKey(name){
-  return String(name||"").trim().toLowerCase().replace(/\s+/g,' ');
+return String(name||"").trim().toLowerCase().replace(/\s+/g,' ');
 }
 
 /* Seed stars once (only adds missing keys) */
 (function seedStarsOnce(){
-  let changed = false;
-  for (const n of INITIAL_STARS){
-    const k = writerKey(n);
-    if (k && !(k in setterStars)){
-      setterStars[k] = true;
-      changed = true;
-    }
-  }
-  if (changed) localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
+let changed = false;
+for (const n of INITIAL_STARS){
+const k = writerKey(n);
+if (k && !(k in setterStars)){
+setterStars[k] = true;
+changed = true;
+}
+}
+if (changed) localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
 })();
 
 function isStarSetter(name){
-  return !!setterStars[writerKey(name)];
+return !!setterStars[writerKey(name)];
 }
 function toggleStarSetter(name){
-  const k = writerKey(name);
-  if (!k) return false;
-  setterStars[k] = !setterStars[k];
-  localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
-  return setterStars[k];
+const k = writerKey(name);
+if (!k) return false;
+setterStars[k] = !setterStars[k];
+localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
+return setterStars[k];
 }
 
 /* Enumeration from answer incl hyphens (6-2-3) */
 function getEnum(ans){
-  const s = String(ans||"").trim();
-  if (!s) return "";
-  const parts = s.split(/\s+/).filter(Boolean).map(word=>{
-    const hy = word.split('-').filter(Boolean).map(p => (p.match(/[A-Za-z]/g)||[]).length);
-    return hy.join('-');
-  });
-  return parts.length ? `(${parts.join(',')})` : "";
+const s = String(ans||"").trim();
+if (!s) return "";
+const parts = s.split(/\s+/).filter(Boolean).map(word=>{
+const hy = word.split('-').filter(Boolean).map(p => (p.match(/[A-Za-z]/g)||[]).length);
+return hy.join('-');
+});
+return parts.length ? `(${parts.join(',')})` : "";
 }
 
 function getLetterCount(ans){
-  const e = getEnum(ans);
-  return e ? e.replace(/[()]/g, "") : "";
+const e = getEnum(ans);
+return e ? e.replace(/[()]/g, "") : "";
 }
 
 /* Correct-length answer mask */
 function getAnswerMask(ans){
-  return String(ans || "").replace(/[A-Za-z]/g, "█");
+return String(ans || "").replace(/[A-Za-z]/g, "█");
 }
 
 /* Safe hint display */
 function getHintText(raw){
-  if (!raw) return "";
+if (!raw) return "";
 
-  try{
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)){
-      return parsed
-        .map(h => h && h.text ? String(h.text).trim() : "")
-        .filter(Boolean)
-        .join("\n\n");
-    }
-  } catch {}
+try{
+const parsed = JSON.parse(raw);
+if (Array.isArray(parsed)){
+return parsed
+.map(h => h && h.text ? String(h.text).trim() : "")
+.filter(Boolean)
+.join("\n\n");
+}
+} catch {}
 
-  return String(raw).trim();
+return String(raw).trim();
 }
 
 /* Reveal order for output */
 function getRevealOrder(ans){
-  const n = answerLetterCount(ans);
-  const orders = {
-    3:  "2,1,0",
-    4:  "2,1,0,3",
-    5:  "2,1,0,3,4",
-    6:  "2,1,5,0,3,4",
-    7:  "2,1,5,0,3,6,4",
-    8:  "7,2,1,5,0,3,6,4",
-    9:  "7,2,1,5,8,0,3,6,4",
-    10: "7,9,2,1,5,8,0,3,6,4"
-  };
-  return orders[n] || "";
+const n = answerLetterCount(ans);
+const orders = {
+3:  "2,1,0",
+4:  "2,1,0,3",
+5:  "2,1,0,3,4",
+6:  "2,1,5,0,3,4",
+7:  "2,1,5,0,3,6,4",
+8:  "7,2,1,5,0,3,6,4",
+9:  "7,2,1,5,8,0,3,6,4",
+10: "7,9,2,1,5,8,0,3,6,4"
+};
+return orders[n] || "";
 }
 
 /* ===================== HARD FILTERS ===================== */
 function answerLetterCount(ans){
-  return String(ans || "").match(/[A-Za-z]/g)?.length || 0;
+return String(ans || "").match(/[A-Za-z]/g)?.length || 0;
 }
 function answerHasOnlyLettersAndSpaces(ans){
-  return /^[A-Za-z ]+$/.test(String(ans || "").trim());
+return /^[A-Za-z ]+$/.test(String(ans || "").trim());
 }
 function applyHardFilters(list){
-  for (const c of list){
-    if (!c || c.Assessment) continue;
+for (const c of list){
+if (!c || c.Assessment) continue;
 
-    const clueText = String(c.Clue || "").trim();
-    if (clueText.length >= 80){
-      c.Assessment = "Filtered";
-      continue;
-    }
+const clueText = String(c.Clue || "").trim();
+if (clueText.length >= 80){
+c.Assessment = "Filtered";
+continue;
+}
 
-    const ans = String(c.Answer || "").trim();
-    if (!ans) continue;
+const ans = String(c.Answer || "").trim();
+if (!ans) continue;
 
-    if (!answerHasOnlyLettersAndSpaces(ans)){
-      c.Assessment = "Filtered";
-      continue;
-    }
+if (!answerHasOnlyLettersAndSpaces(ans)){
+c.Assessment = "Filtered";
+continue;
+}
 
-    const n = answerLetterCount(ans);
-    if (n > 0 && n < 3){
-      c.Assessment = "Filtered";
-      continue;
-    }
-    if (n > 10){
-      c.Assessment = "Filtered";
-      continue;
-    }
-  }
+const n = answerLetterCount(ans);
+if (n > 0 && n < 3){
+c.Assessment = "Filtered";
+continue;
+}
+if (n > 10){
+c.Assessment = "Filtered";
+continue;
+}
+}
 }
 
 /* ===================== DATA LOAD ===================== */
-async function fetchCSVText(){
-  const bust = `&_=${Date.now()}`;
-  const direct = `${SHEET_URL}${SHEET_URL.includes('?') ? '&' : '?'}${bust.replace(/^&/,'')}`;
-  const fall1 = "https://r.jina.ai/http://" + direct.replace(/^https?:\/\//,'');
-  const fall2 = "https://r.jina.ai/https://" + direct.replace(/^https?:\/\//,'');
-
-  const tries = [direct, fall2, fall1];
-
-  let lastErr = null;
-  for (const url of tries){
-    try{
-      const res = await fetch(url, { cache: "no-store" });
-      const text = await res.text();
-      if (text && text.length > 20) return text;
-    }catch(e){ lastErr = e; }
-  }
-  throw lastErr || new Error("Unable to fetch CSV");
+function updateLoadButton(){
+  const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
+document.getElementById("loadBtn").textContent = hasBatch ? "Replace CSV" : "Load CSV";
 }
 
-async function loadSheet(){
-  card.style.display = "block";
-  card.innerHTML = "<p class='clueLine'>Loading…</p>";
+function showNoBatch(){
+allClues = [];
+queue = [];
+currentIndex = 0;
+card.style.display = "block";
+card.innerHTML = "<p class='clueLine'><strong>No CSV loaded.</strong><br><br>Tap Load CSV below to choose a clue file.</p>";
+updateUI();
+updateLoadButton();
+}
 
-  try{
-    const text = await fetchCSVText();
-    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+/* Flexible CSV headers: ignore case, spaces, underscores and hyphens. */
+function normalizeHeader(name){
+  return String(name).replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+}
 
-    const rows = Array.isArray(parsed.data) ? parsed.data : [];
-    if (!rows.length){
-      card.innerHTML = "<p class='clueLine'>No rows parsed.</p>";
-      return;
-    }
-
-    const hasAiNote = (parsed.meta?.fields ?? Object.keys(rows[0])).includes("ai_note");
-    thoughtsBtn.hidden = !hasAiNote;
-    allClues = rows.map(r=>{
-      const id = r.id || r.Id || r.ID || r.parent_clue_id || "";
-      const clue = r.clue || r.Clue || String(r.clue_text || "").replace(/\s*\([0-9, -]+\)\s*$/, "");
-      const aiNote = String(r.ai_note ?? "").trim();
-      const aiAssessment = String(r.ai_assessment ?? "").trim();
-      const ans  = r.answer || r.Answer || "";
-      const writer = r.setter_name || r["Setter Name"] || r.Writer || r.setter || "";
-
-      const saved = progress.byId[id] || {};
-      return {
-        Id: String(id).trim(),
-        Clue: String(clue).trim(),
-        Answer: String(ans).trim(),
-        Writer: String(writer).trim(),
-
-        Hints: String(r.hints || r.Hints || "").trim(),
-        CreatorUserId: String(r.creator_user_id || r.CreatorUserId || r["Creator User ID"] || "").trim(),
-        SetterSocialHandles: String(r.setter_social_handles || r["Social Handles"] || r.social_handles || "").trim(),
-        WorkshopCirclePostUrl: String(r.workshop_circle_post_url || r["Play Link"] || r.play_link || "").trim(),
-
-        AIThoughts: hasAiNote ? [aiAssessment, aiNote].filter(Boolean).join("\n") : "",
-        Assessment: String(saved.Assessment || "").trim(),
-        Note: String(saved.Note || "").trim(),
-        UpdatedAt: Number(saved.UpdatedAt || 0) || 0
-      };
-    }).filter(r => r.Id && r.Clue && r.Answer);
-
-    applyHardFilters(allClues);
-
-    syncTabs();
-    rebuildQueue();
-    render();
-  }catch(e){
-    card.innerHTML = "<p class='clueLine'>Load error.</p>";
-    console.error(e);
+function csvValue(row, ...aliases){
+  for (const alias of aliases){
+    const value = String(row[normalizeHeader(alias)] ?? "").trim();
+    if (value) return value;
   }
+  return "";
+}
+
+/* Store clue text without trailing numeric crossword enumerations. */
+function stripEnumeration(clue){
+  return String(clue).trim().replace(/(?:\s*\(\s*\d+(?:\s*[,\-–—]\s*\d+)*\s*\))+\s*$/, "").trim();
+}
+
+function rowsToClues(rows){
+  const hasAI = rows.some(row => Object.keys(row).some(key => normalizeHeader(key) === "ainote"));
+  const normalized = rows.map(r => {
+    const row = Object.create(null);
+    for (const [key, value] of Object.entries(r)){
+      const k = normalizeHeader(key);
+      if (!row[k] || !String(row[k]).trim()) row[k] = value;
+    }
+    return row;
+  });
+  const originalId = r => csvValue(r, "id", "clue_id", "parent_clue_id");
+  const reserved = new Set(normalized.map(originalId).filter(Boolean));
+  const used = new Set();
+  return normalized.map((r, index)=>{
+    const parentId = originalId(r);
+    const clue = stripEnumeration(csvValue(r, "clue", "clue_text", "question"));
+    const ans = csvValue(r, "answer", "solution");
+    const writer = csvValue(r, "setter_name", "setter", "writer", "author", "writer_name", "author_name", "compiler", "compiler_name");
+    if (!clue || !ans) return null;
+
+    // Deterministic for the saved CSV, including duplicate clues and IDs.
+    // Keep existing genuine IDs for backwards-compatible saved progress.
+    let id = parentId;
+    if (!id || used.has(id)){
+      id = `__cluesmash_row_${index + 1}`;
+      while (reserved.has(id) || used.has(id)) id += "_";
+    }
+    used.add(id);
+    const saved = Object.prototype.hasOwnProperty.call(progress.byId, id) ? progress.byId[id] : {};
+    return {
+      Id: id,
+      ParentClueId: parentId,
+      HasAI: hasAI,
+      AIThoughts: hasAI ? [csvValue(r,"ai_assessment"), csvValue(r,"ai_note")].filter(Boolean).join("\n").replace(/\r\n?/g,"\n") : "",
+      Clue: clue,
+      Answer: ans,
+      Writer: writer,
+      Hints: csvValue(r, "hints", "hint"),
+      CreatorUserId: csvValue(r, "creator_user_id"),
+      SetterSocialHandles: csvValue(r, "setter_social_handles", "social_handles"),
+      WorkshopCirclePostUrl: csvValue(r, "workshop_circle_post_url", "play_link"),
+Assessment: String(saved.Assessment || "").trim(),
+Note: String(saved.Note || "").trim(),
+UpdatedAt: Number(saved.UpdatedAt || 0) || 0
+};
+  }).filter(Boolean);
+}
+
+function parseCSVText(text){
+const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+const rows = Array.isArray(parsed.data) ? parsed.data : [];
+const clues = rowsToClues(rows);
+return { rows, clues, errors: parsed.errors || [] };
+}
+
+function loadCSVText(text){
+card.style.display = "block";
+card.innerHTML = "<p class='clueLine'>Loading…</p>";
+
+const result = parseCSVText(text);
+if (!result.rows.length || !result.clues.length){
+card.innerHTML = "<p class='clueLine'>No valid clue rows found.</p>";
+return false;
+}
+
+allClues = result.clues;
+applyHardFilters(allClues);
+
+syncTabs();
+rebuildQueue();
+render();
+updateLoadButton();
+return true;
+}
+
+function loadSavedBatch(){
+const text = localStorage.getItem(BATCH_CSV_KEY);
+if (!text){
+showNoBatch();
+return;
+}
+
+if (!loadCSVText(text)){
+showNoBatch();
+}
+}
+
+function chooseCSV(){
+document.getElementById("csvFileInput").click();
+}
+
+function handleCSVFile(file){
+if (!file) return;
+
+const reader = new FileReader();
+reader.onload = ()=>{
+const text = String(reader.result || "");
+const parsed = parseCSVText(text);
+
+if (!parsed.rows.length || !parsed.clues.length){
+alert("That CSV does not contain any valid clue rows. The current batch has not been changed.");
+return;
+}
+
+    const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
+if (hasBatch && !confirm("Replace the current CSV? This will clear the current assessments and notes. Setter stars will stay.")){
+return;
+}
+
+/* New file = new review batch. Clear old batch progress, keep setter stars. */
+localStorage.removeItem(PROGRESS_KEY);
+localStorage.removeItem(VIEW_KEY);
+localStorage.removeItem(LAST_EXPORT_KEY);
+    progress = { byId:Object.create(null) };
+viewMode = "all";
+history.length = 0;
+
+try{
+localStorage.setItem(BATCH_CSV_KEY, text);
+localStorage.setItem(BATCH_NAME_KEY, file.name || "clues.csv");
+}catch(e){
+console.error(e);
+alert("The CSV loaded, but your browser could not save it for next time. It may need to be loaded again after closing the app.");
+}
+
+syncTabs();
+loadCSVText(text);
+};
+
+reader.onerror = ()=>{
+alert("Unable to read that CSV file. The current batch has not been changed.");
+};
+
+reader.readAsText(file);
 }
 
 /* ===================== QUEUE / RENDER ===================== */
 function rebuildQueue(){
-  queue = allClues.filter(c => !c.Assessment);
-  if (viewMode === "stars"){
-    queue = queue.filter(c => isStarSetter(c.Writer));
-  }
-  currentIndex = 0;
-  updateUI();
+queue = allClues.filter(c => !c.Assessment);
+if (viewMode === "stars"){
+queue = queue.filter(c => isStarSetter(c.Writer));
+}
+currentIndex = 0;
+updateUI();
 }
 
 function render(){
-  if (!queue.length){
-    card.style.display = "block";
-    card.innerHTML = (viewMode === "stars")
-      ? "<p class='clueLine'><strong>No starred clues left.</strong></p>"
-      : "<p class='clueLine'><strong>No clues left.</strong></p>";
-    return;
-  }
+if (!queue.length){
+card.style.display = "block";
+card.innerHTML = (viewMode === "stars")
+? "<p class='clueLine'><strong>No starred clues left.</strong></p>"
+: "<p class='clueLine'><strong>No clues left.</strong></p>";
+return;
+}
 
-  const c = queue[currentIndex];
-  const enumText = getEnum(c.Answer);
-  const maskText = getAnswerMask(c.Answer);
-  const hintText = getHintText(c.Hints);
+const c = queue[currentIndex];
+const enumText = getEnum(c.Answer);
+const maskText = getAnswerMask(c.Answer);
+const hintText = getHintText(c.Hints);
 
-  const starred = isStarSetter(c.Writer);
-  const starChar = starred ? "★" : "☆";
-  const starClass = starred ? "starred" : "unstarred";
+const starred = isStarSetter(c.Writer);
+const starChar = starred ? "★" : "☆";
+const starClass = starred ? "starred" : "unstarred";
 
-  card.style.display = "block";
-  card.innerHTML = `
-    <p class="clueLine">
-      ${escapeHTML(c.Clue)}
-      <span class="enum">${escapeHTML(enumText)}</span>
-    </p>
+card.style.display = "block";
+card.innerHTML = `
+   <p class="clueLine">
+     ${escapeHTML(c.Clue)}
+     <span class="enum">${escapeHTML(enumText)}</span>
+   </p>
 
-    <p class="answerLine">
-      <span id="answer" data-answer="${escapeHTMLAttr(c.Answer)}">${escapeHTML(maskText)}</span>
-    </p>
+   <p class="answerLine">
+     <span id="answer" data-answer="${escapeHTMLAttr(c.Answer)}">${escapeHTML(maskText)}</span>
+   </p>
 
-    <p id="writer" title="Long-press to star/unstar setter">
-      ${escapeHTML(c.Writer)}
-      <span class="setterStar ${starClass}" id="writerStar">${starChar}</span>
-    </p>
-  `;
+   <p id="writer" title="Long-press to star/unstar setter">
+     ${escapeHTML(c.Writer)}
+     <span class="setterStar ${starClass}" id="writerStar">${starChar}</span>
+   </p>
+ `;
 
-  const ansEl = document.getElementById("answer");
-  let revealState = 0; // 0 = masked, 1 = hint, 2 = answer
+const ansEl = document.getElementById("answer");
+let revealState = 0; // 0 = masked, 1 = hint, 2 = answer
 
-  ansEl.addEventListener("click", ()=>{
-    buzz(10);
+ansEl.addEventListener("click", ()=>{
+buzz(10);
 
-    if (revealState === 0){
-      if (hintText){
-        ansEl.classList.remove("revealed");
-        ansEl.classList.add("hintShown");
-        ansEl.textContent = hintText;
-        revealState = 1;
-      } else {
-        ansEl.classList.remove("hintShown");
-        ansEl.classList.add("revealed");
-        ansEl.textContent = c.Answer;
-        revealState = 2;
-      }
+if (revealState === 0){
+if (hintText){
+ansEl.classList.remove("revealed");
+ansEl.classList.add("hintShown");
+ansEl.textContent = hintText;
+revealState = 1;
+} else {
+ansEl.classList.remove("hintShown");
+ansEl.classList.add("revealed");
+ansEl.textContent = c.Answer;
+revealState = 2;
+}
 
-    } else if (revealState === 1){
-      ansEl.classList.remove("hintShown");
-      ansEl.classList.add("revealed");
-      ansEl.textContent = c.Answer;
-      revealState = 2;
+} else if (revealState === 1){
+ansEl.classList.remove("hintShown");
+ansEl.classList.add("revealed");
+ansEl.textContent = c.Answer;
+revealState = 2;
 
-    } else {
-      ansEl.classList.remove("revealed");
-      ansEl.classList.remove("hintShown");
-      ansEl.textContent = getAnswerMask(c.Answer);
-      revealState = 0;
-    }
-  });
+} else {
+ansEl.classList.remove("revealed");
+ansEl.classList.remove("hintShown");
+ansEl.textContent = getAnswerMask(c.Answer);
+revealState = 0;
+}
+});
 
-  attachWriterLongPress();
-  updateUI();
+attachWriterLongPress();
+updateUI();
 }
 
 /* ===================== ACTIONS ===================== */
 function record(val){
-  if (!queue[currentIndex]) return;
-  const c = queue[currentIndex];
+if (!queue[currentIndex]) return;
+const c = queue[currentIndex];
 
-  const now = Date.now();
-  c.Assessment = val;
-  c.UpdatedAt = now;
+const now = Date.now();
+c.Assessment = val;
+c.UpdatedAt = now;
 
-  progress.byId[c.Id] = {
-    Assessment: val,
-    Note: c.Note || "",
-    UpdatedAt: now
-  };
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+progress.byId[c.Id] = {
+Assessment: val,
+Note: c.Note || "",
+UpdatedAt: now
+};
+localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 
-  history.push(c.Id);
+history.push(c.Id);
 
-  rebuildQueue();
-  render();
+rebuildQueue();
+render();
 }
 
 function undo(){
-  const lastId = history.pop();
-  if (!lastId) return;
+const lastId = history.pop();
+if (!lastId) return;
 
-  const master = allClues.find(x => x.Id === lastId);
-  if (master) {
-    master.Assessment = "";
-    master.UpdatedAt = 0;
-  }
+const master = allClues.find(x => x.Id === lastId);
+if (master) {
+master.Assessment = "";
+master.UpdatedAt = 0;
+}
 
-  if (progress.byId[lastId]) {
-    delete progress.byId[lastId].Assessment;
-    delete progress.byId[lastId].UpdatedAt;
-    if (!progress.byId[lastId].Note) delete progress.byId[lastId];
-  }
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+if (progress.byId[lastId]) {
+delete progress.byId[lastId].Assessment;
+delete progress.byId[lastId].UpdatedAt;
+if (!progress.byId[lastId].Note) delete progress.byId[lastId];
+}
+localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 
-  rebuildQueue();
-  render();
+rebuildQueue();
+render();
 }
 
 /* ===================== EXPORT ===================== */
 function exportCSV(){
-  const choice = prompt(
-    "Export options:\n\n" +
-    "• Press Enter for NEW (since last export)\n" +
-    "• Type ASSESSED for all assessed (includes Filtered)\n" +
-    "• Type ALL for everything",
-    ""
-  );
+const choice = prompt(
+"Export options:\n\n" +
+"• Press Enter for NEW (since last export)\n" +
+"• Type ASSESSED for all assessed (includes Filtered)\n" +
+"• Type ALL for everything",
+""
+);
 
-  const raw = String(choice || "").trim().toLowerCase();
-  const mode =
-    raw === "all" ? "all" :
-    raw === "assessed" ? "assessed" :
-    "new";
+const raw = String(choice || "").trim().toLowerCase();
+const mode =
+raw === "all" ? "all" :
+raw === "assessed" ? "assessed" :
+"new";
 
-  const lastExportedAt = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0) || 0;
+const lastExportedAt = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0) || 0;
 
-  let rowsSource = [];
-  if (mode === "all"){
-    rowsSource = allClues;
-  } else if (mode === "assessed"){
-    rowsSource = allClues.filter(c => c.Assessment || c.Note);
-  } else {
-    rowsSource = allClues.filter(c => (Number(c.UpdatedAt || 0) > lastExportedAt));
-  }
-
-  const rows = rowsSource.map(c => ({
-    clue_text: `${c.Clue} ${getEnum(c.Answer)}`,
-    answer: c.Answer,
-    letter_reveal_order: getRevealOrder(c.Answer),
-    hints: c.Hints,
-    creator_user_id: c.CreatorUserId,
-    setter_name: c.Writer,
-    setter_social_handles: c.SetterSocialHandles,
-    parent_clue_id: c.Id,
-    workshop_circle_post_url: c.WorkshopCirclePostUrl,
-    assessment: c.Assessment,
-    note: c.Note
-  }));
-
-  const csv = Papa.unparse(rows);
-  const blob = new Blob(['\ufeff' + csv], { type: "text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-
-  const stamp = new Date().toISOString().replace(/[:]/g,"").slice(0,15);
-  a.download =
-    mode === "all" ? `clues_all_${stamp}.csv` :
-    mode === "assessed" ? `clues_assessed_${stamp}.csv` :
-    `clues_new_${stamp}.csv`;
-
-  a.click();
-
-  if (mode === "new"){
-    localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
-  }
+let rowsSource = [];
+if (mode === "all"){
+rowsSource = allClues;
+} else if (mode === "assessed"){
+rowsSource = allClues.filter(c => c.Assessment || c.Note);
+} else {
+rowsSource = allClues.filter(c => (Number(c.UpdatedAt || 0) > lastExportedAt));
 }
 
-function resetProgress(){
-  if (!confirm("Reset assessments/notes? (Stars stay)")) return;
+const rows = rowsSource.map(c => ({
+clue_text: `${c.Clue} ${getEnum(c.Answer)}`,
+answer: c.Answer,
+letter_reveal_order: getRevealOrder(c.Answer),
+hints: c.Hints,
+creator_user_id: c.CreatorUserId,
+setter_name: c.Writer,
+setter_social_handles: c.SetterSocialHandles,
+    parent_clue_id: c.ParentClueId,
+workshop_circle_post_url: c.WorkshopCirclePostUrl,
+assessment: c.Assessment,
+note: c.Note
+}));
 
-  localStorage.removeItem(PROGRESS_KEY);
-  localStorage.removeItem(VIEW_KEY);
-  localStorage.removeItem(LAST_EXPORT_KEY);
+const csv = Papa.unparse(rows);
+const blob = new Blob(['\ufeff' + csv], { type: "text/csv;charset=utf-8;" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
 
-  progress = { byId:{} };
-  viewMode = "all";
+const stamp = new Date().toISOString().replace(/[:]/g,"").slice(0,15);
+a.download =
+mode === "all" ? `clues_all_${stamp}.csv` :
+mode === "assessed" ? `clues_assessed_${stamp}.csv` :
+`clues_new_${stamp}.csv`;
 
-  syncTabs();
-  loadSheet();
+a.click();
+
+if (mode === "new"){
+localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
+}
 }
 
 /* ===================== NOTES ===================== */
@@ -703,6 +785,7 @@ const thoughtsBtn = document.getElementById("showThoughts");
 const draft = document.getElementById("noteText");
 let noteClue = null;
 function updateThoughtsButton(){
+  thoughtsBtn.hidden = !noteClue?.HasAI;
   const thoughts = noteClue?.AIThoughts || "";
   const inserted = !!thoughts && draft.value.includes(thoughts);
   thoughtsBtn.disabled = !thoughts || inserted;
@@ -747,38 +830,38 @@ function saveNote(){
 
 /* ===================== UI UPDATES ===================== */
 function updateUI(){
-  const counts = { No:0, Workshop:0, Perfect:0 };
-  allClues.forEach(c=>{
-    if (counts[c.Assessment] !== undefined) counts[c.Assessment]++;
-  });
+const counts = { No:0, Workshop:0, Perfect:0 };
+allClues.forEach(c=>{
+if (counts[c.Assessment] !== undefined) counts[c.Assessment]++;
+});
 
-  assessmentCounts.textContent = `No: ${counts.No} | Workshop: ${counts.Workshop} | Perfect: ${counts.Perfect}`;
+assessmentCounts.textContent = `No: ${counts.No} | Workshop: ${counts.Workshop} | Perfect: ${counts.Perfect}`;
 
-  const remaining = queue.length;
-  progressCount.textContent = remaining === 1 ? "1 left" : `${remaining} left`;
+const remaining = queue.length;
+progressCount.textContent = remaining === 1 ? "1 left" : `${remaining} left`;
 
-  const total = allClues.length || 1;
-  const done = total - remaining;
-  const pct = Math.max(0, Math.min(100, (done / total) * 100));
-  progressBar.style.width = pct + "%";
+const total = allClues.length || 1;
+const done = total - remaining;
+const pct = Math.max(0, Math.min(100, (done / total) * 100));
+progressBar.style.width = pct + "%";
 }
 
 function syncTabs(){
-  document.querySelectorAll(".tab").forEach(t=>{
-    t.classList.toggle("active", t.dataset.view === viewMode);
-  });
+document.querySelectorAll(".tab").forEach(t=>{
+t.classList.toggle("active", t.dataset.view === viewMode);
+});
 }
 
 /* ===================== ANIMATION + SWIPES ===================== */
 function animateSwipe(dir, cb){
-  if (noteClue) return;
-  buzz(20);
-  card.classList.add(`swipe-${dir}`);
-  flashEmoji({left:"❌", right:"💡", down:"⭐"}[dir] || "");
-  setTimeout(()=>{
-    card.className = "";
-    cb();
-  }, 380);
+if (noteClue) return;
+buzz(20);
+card.classList.add(`swipe-${dir}`);
+flashEmoji({left:"❌", right:"💡", down:"⭐"}[dir] || "");
+setTimeout(()=>{
+card.className = "";
+cb();
+}, 380);
 }
 
 const mc = new Hammer(document.body);
@@ -790,37 +873,37 @@ mc.on("swipedown",  ()=> animateSwipe("down",  ()=>record("Perfect")));
 /* ===================== LONG PRESS: TOGGLE SETTER STAR ===================== */
 let writerPressHammer = null;
 function attachWriterLongPress(){
-  const wEl = document.getElementById("writer");
-  if (!wEl) return;
+const wEl = document.getElementById("writer");
+if (!wEl) return;
 
-  try { writerPressHammer && writerPressHammer.destroy(); } catch {}
-  writerPressHammer = new Hammer(wEl);
-  writerPressHammer.add(new Hammer.Press({ time: 450 }));
+try { writerPressHammer && writerPressHammer.destroy(); } catch {}
+writerPressHammer = new Hammer(wEl);
+writerPressHammer.add(new Hammer.Press({ time: 450 }));
 
-  let pressed = false;
-  writerPressHammer.on("press", ()=>{
-    pressed = true;
-    buzz(12);
+let pressed = false;
+writerPressHammer.on("press", ()=>{
+pressed = true;
+buzz(12);
 
-    const c = queue[currentIndex];
-    if (!c) return;
+const c = queue[currentIndex];
+if (!c) return;
 
-    const nowStarred = toggleStarSetter(c.Writer);
+const nowStarred = toggleStarSetter(c.Writer);
 
-    flashEmoji(nowStarred ? "★" : "☆");
+flashEmoji(nowStarred ? "★" : "☆");
 
-    rebuildQueue();
-    render();
+rebuildQueue();
+render();
 
-    setTimeout(()=>{ pressed = false; }, 0);
-  });
+setTimeout(()=>{ pressed = false; }, 0);
+});
 
-  wEl.addEventListener("click", (e)=>{
-    if (pressed){
-      e.preventDefault();
-      e.stopPropagation();
-    }
-  });
+wEl.addEventListener("click", (e)=>{
+if (pressed){
+e.preventDefault();
+e.stopPropagation();
+}
+});
 }
 
 /* ===================== BUTTON WIRING ===================== */
@@ -831,37 +914,42 @@ document.getElementById("btnNote").addEventListener("click", openNote);
 document.getElementById("btnUndo").addEventListener("click", undo);
 
 document.getElementById("exportBtn").addEventListener("click", exportCSV);
-document.getElementById("resetBtn").addEventListener("click", resetProgress);
+document.getElementById("loadBtn").addEventListener("click", chooseCSV);
+document.getElementById("csvFileInput").addEventListener("change", (e)=>{
+const file = e.target.files && e.target.files[0];
+handleCSVFile(file);
+e.target.value = "";
+});
 
 document.getElementById("noteSaveBtn").addEventListener("click", saveNote);
 
 /* Tabs */
 document.querySelectorAll(".tab").forEach(t=>{
-  t.addEventListener("click", ()=>{
-    viewMode = t.dataset.view;
-    localStorage.setItem(VIEW_KEY, viewMode);
-    syncTabs();
-    rebuildQueue();
-    render();
-  });
+t.addEventListener("click", ()=>{
+viewMode = t.dataset.view;
+localStorage.setItem(VIEW_KEY, viewMode);
+syncTabs();
+rebuildQueue();
+render();
+});
 });
 
 /* ===================== SAFE HTML ESCAPES ===================== */
 function escapeHTML(s){
-  return String(s||"")
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#039;");
+return String(s||"")
+.replaceAll("&","&amp;")
+.replaceAll("<","&lt;")
+.replaceAll(">","&gt;")
+.replaceAll('"',"&quot;")
+.replaceAll("'","&#039;");
 }
 function escapeHTMLAttr(s){
-  return escapeHTML(s).replaceAll("`","&#096;");
+return escapeHTML(s).replaceAll("`","&#096;");
 }
 
 /* Init */
 syncTabs();
-window.onload = loadSheet;
+window.onload = loadSavedBatch;
 </script>
 </body>
 </html>
