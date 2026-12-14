@@ -159,7 +159,7 @@
     cursor: pointer;
   }
   #exportBtn { background: #222; }
-  #loadBtn { background: #e53935; }
+  #resetBtn { background: #e53935; }
 
   /* Flash */
   #flashMessage {
@@ -213,6 +213,15 @@
     font-weight: 700;
     cursor: pointer;
   }
+  #noteActions {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px}
+  #showThoughts[hidden] {display:none}
+  #showThoughts[hidden] + #noteSaveBtn {grid-column:1 / -1}
+  #noteActions button {min-height:44px;padding:.65rem .25rem;font-size:.9rem;font-family:inherit}
+  #noteActions #showThoughts {background:#cce7ff;color:#172e45;border:1px solid #90bcdf}
+  #noteActions #showThoughts:disabled {background:#eee;color:#555;border-color:#ddd;cursor:default}
+  #noteText {box-sizing:border-box;width:100%;user-select:text;display:block}
+  #noteOverlay {max-height:70dvh;overflow:auto}
+  body.modal-open > :not(#noteOverlay) {pointer-events:none}
 </style>
 </head>
 
@@ -241,23 +250,26 @@
 
 <div id="bottomButtons">
   <button id="exportBtn">Download CSV</button>
-  <button id="loadBtn">Load CSV</button>
-  <input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
+  <button id="resetBtn">Reset</button>
 </div>
 
 <div id="noteOverlay">
-  <textarea id="noteText" placeholder="Add a note..."></textarea>
-  <button id="noteSaveBtn">Save</button>
+  <textarea id="noteText" aria-label="Your note" placeholder="Add a note..."></textarea>
+  <div id="noteActions">
+    <button type="button" id="showThoughts" hidden>Show AI thoughts</button>
+    <button type="button" id="noteSaveBtn">Save</button>
+  </div>
 </div>
 
 <script>
 /* ===================== CONFIG ===================== */
+const SHEET_URL =
+  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsSUD7PgliCuhNkFFA3nyjes14LHlg1Gp2wuLlG5DU6FIp4CwP0lbrmGLuGe_DlhlbdM6fh_xwb2sZ/pub?output=csv";
+
 const PROGRESS_KEY = "clueMatch_simple_v1";
 const VIEW_KEY = "clueMatchView";
 const STARS_KEY = "clueMatchSetterStars";
 const LAST_EXPORT_KEY = "cluesmash_lastExportedAt";
-const BATCH_CSV_KEY = "cluesmash_loadedCSV_v1";
-const BATCH_NAME_KEY = "cluesmash_loadedCSVName_v1";
 
 const INITIAL_STARS = ["Adam Boyd","Adrian Paris","Adrián París","Alex Ritter","Amanda C","Andrew Phelps","Annie R","Arbel Feldman","Ayylexis","B N Z","Bill Lash","Billy Frank","CactusKex","Campbell H","Campsite","Cole Baron","Dan Heath","David Hassine","Dean Harding","Doug Thompson","Dr W","Dr_H","Eamonn S","Emilia D","Emily C","Ethan R","Eulerian","Felix H :)","Gabriel K.","Gregory Lewis","hattie","hevorius","HFGO","Holypeanut","Jack Porter","jaimen","Jake Burrow","James & Ollie","Jamie T","Jasel","Jay","JimbieP","Jo J","Jo O","Jody O","Johnny Quarrie","jojo!","jvsn89","Kelly Hicks","Lee Hoe","Lucy","Luminoid","Martin","Mattasdqwe","mattLOLd","maya00","mayasibul00","NatalyBenderskyShalem","Nate Mizelle","NateMiz","Nixfriarr","null","Óin Stoch","Oren","Pete Bowdon","Pete Craw","Peter Green","Phil McLean","Rob D","Rusty","Ryan Gittins","saintmark_w","Sam Mount (Kaldar)","Schrödie’s Cat","Seivad","sngpretzel","Stevie Reed","Supware","Tanner Burton","That Observer","Tyler Hopp","Tyr","vaughn","ventimony","Bluejay","hurblub"];
 
@@ -270,8 +282,8 @@ let viewMode = localStorage.getItem(VIEW_KEY) || "all";
 
 let progress = {};
 try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"byId":{}}'); }
-catch { progress = { byId:Object.create(null) }; }
-progress.byId = Object.assign(Object.create(null), progress.byId || {});
+catch { progress = { byId:{} }; }
+if (!progress.byId) progress.byId = {};
 
 let setterStars = {};
 try { setterStars = JSON.parse(localStorage.getItem(STARS_KEY) || "{}"); }
@@ -415,170 +427,77 @@ function applyHardFilters(list){
 }
 
 /* ===================== DATA LOAD ===================== */
-function updateLoadButton(){
-  const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
-  document.getElementById("loadBtn").textContent = hasBatch ? "Replace CSV" : "Load CSV";
-}
+async function fetchCSVText(){
+  const bust = `&_=${Date.now()}`;
+  const direct = `${SHEET_URL}${SHEET_URL.includes('?') ? '&' : '?'}${bust.replace(/^&/,'')}`;
+  const fall1 = "https://r.jina.ai/http://" + direct.replace(/^https?:\/\//,'');
+  const fall2 = "https://r.jina.ai/https://" + direct.replace(/^https?:\/\//,'');
 
-function showNoBatch(){
-  allClues = [];
-  queue = [];
-  currentIndex = 0;
-  card.style.display = "block";
-  card.innerHTML = "<p class='clueLine'><strong>No CSV loaded.</strong><br><br>Tap Load CSV below to choose a clue file.</p>";
-  updateUI();
-  updateLoadButton();
-}
+  const tries = [direct, fall2, fall1];
 
-/* Flexible CSV headers: ignore case, spaces, underscores and hyphens. */
-function normalizeHeader(name){
-  return String(name).replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s_-]+/g, "");
-}
-
-function csvValue(row, ...aliases){
-  for (const alias of aliases){
-    const value = String(row[normalizeHeader(alias)] ?? "").trim();
-    if (value) return value;
+  let lastErr = null;
+  for (const url of tries){
+    try{
+      const res = await fetch(url, { cache: "no-store" });
+      const text = await res.text();
+      if (text && text.length > 20) return text;
+    }catch(e){ lastErr = e; }
   }
-  return "";
+  throw lastErr || new Error("Unable to fetch CSV");
 }
 
-/* Store clue text without trailing numeric crossword enumerations. */
-function stripEnumeration(clue){
-  return String(clue).trim().replace(/(?:\s*\(\s*\d+(?:\s*[,\-–—]\s*\d+)*\s*\))+\s*$/, "").trim();
-}
-
-function rowsToClues(rows){
-  const normalized = rows.map(r => {
-    const row = Object.create(null);
-    for (const [key, value] of Object.entries(r)){
-      const k = normalizeHeader(key);
-      if (!row[k] || !String(row[k]).trim()) row[k] = value;
-    }
-    return row;
-  });
-  const originalId = r => csvValue(r, "id", "clue_id", "parent_clue_id");
-  const reserved = new Set(normalized.map(originalId).filter(Boolean));
-  const used = new Set();
-  return normalized.map((r, index)=>{
-    const parentId = originalId(r);
-    const clue = stripEnumeration(csvValue(r, "clue", "clue_text", "question"));
-    const ans = csvValue(r, "answer", "solution");
-    const writer = csvValue(r, "setter_name", "setter", "writer", "author", "writer_name", "author_name", "compiler", "compiler_name");
-    if (!clue || !ans) return null;
-
-    // Deterministic for the saved CSV, including duplicate clues and IDs.
-    // Keep existing genuine IDs for backwards-compatible saved progress.
-    let id = parentId;
-    if (!id || used.has(id)){
-      id = `__cluesmash_row_${index + 1}`;
-      while (reserved.has(id) || used.has(id)) id += "_";
-    }
-    used.add(id);
-    const saved = Object.prototype.hasOwnProperty.call(progress.byId, id) ? progress.byId[id] : {};
-    return {
-      Id: id,
-      ParentClueId: parentId,
-      Clue: clue,
-      Answer: ans,
-      Writer: writer,
-      Hints: csvValue(r, "hints", "hint"),
-      CreatorUserId: csvValue(r, "creator_user_id"),
-      SetterSocialHandles: csvValue(r, "setter_social_handles", "social_handles"),
-      WorkshopCirclePostUrl: csvValue(r, "workshop_circle_post_url", "play_link"),
-      Assessment: String(saved.Assessment || "").trim(),
-      Note: String(saved.Note || "").trim(),
-      UpdatedAt: Number(saved.UpdatedAt || 0) || 0
-    };
-  }).filter(Boolean);
-}
-
-function parseCSVText(text){
-  const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
-  const rows = Array.isArray(parsed.data) ? parsed.data : [];
-  const clues = rowsToClues(rows);
-  return { rows, clues, errors: parsed.errors || [] };
-}
-
-function loadCSVText(text){
+async function loadSheet(){
   card.style.display = "block";
   card.innerHTML = "<p class='clueLine'>Loading…</p>";
 
-  const result = parseCSVText(text);
-  if (!result.rows.length || !result.clues.length){
-    card.innerHTML = "<p class='clueLine'>No valid clue rows found.</p>";
-    return false;
-  }
+  try{
+    const text = await fetchCSVText();
+    const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
 
-  allClues = result.clues;
-  applyHardFilters(allClues);
-
-  syncTabs();
-  rebuildQueue();
-  render();
-  updateLoadButton();
-  return true;
-}
-
-function loadSavedBatch(){
-  const text = localStorage.getItem(BATCH_CSV_KEY);
-  if (!text){
-    showNoBatch();
-    return;
-  }
-
-  if (!loadCSVText(text)){
-    showNoBatch();
-  }
-}
-
-function chooseCSV(){
-  document.getElementById("csvFileInput").click();
-}
-
-function handleCSVFile(file){
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = ()=>{
-    const text = String(reader.result || "");
-    const parsed = parseCSVText(text);
-
-    if (!parsed.rows.length || !parsed.clues.length){
-      alert("That CSV does not contain any valid clue rows. The current batch has not been changed.");
+    const rows = Array.isArray(parsed.data) ? parsed.data : [];
+    if (!rows.length){
+      card.innerHTML = "<p class='clueLine'>No rows parsed.</p>";
       return;
     }
 
-    const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
-    if (hasBatch && !confirm("Replace the current CSV? This will clear the current assessments and notes. Setter stars will stay.")){
-      return;
-    }
+    const hasAiNote = (parsed.meta?.fields ?? Object.keys(rows[0])).includes("ai_note");
+    thoughtsBtn.hidden = !hasAiNote;
+    allClues = rows.map(r=>{
+      const id = r.id || r.Id || r.ID || r.parent_clue_id || "";
+      const clue = r.clue || r.Clue || String(r.clue_text || "").replace(/\s*\([0-9, -]+\)\s*$/, "");
+      const aiNote = String(r.ai_note ?? "").trim();
+      const aiAssessment = String(r.ai_assessment ?? "").trim();
+      const ans  = r.answer || r.Answer || "";
+      const writer = r.setter_name || r["Setter Name"] || r.Writer || r.setter || "";
 
-    /* New file = new review batch. Clear old batch progress, keep setter stars. */
-    localStorage.removeItem(PROGRESS_KEY);
-    localStorage.removeItem(VIEW_KEY);
-    localStorage.removeItem(LAST_EXPORT_KEY);
-    progress = { byId:Object.create(null) };
-    viewMode = "all";
-    history.length = 0;
+      const saved = progress.byId[id] || {};
+      return {
+        Id: String(id).trim(),
+        Clue: String(clue).trim(),
+        Answer: String(ans).trim(),
+        Writer: String(writer).trim(),
 
-    try{
-      localStorage.setItem(BATCH_CSV_KEY, text);
-      localStorage.setItem(BATCH_NAME_KEY, file.name || "clues.csv");
-    }catch(e){
-      console.error(e);
-      alert("The CSV loaded, but your browser could not save it for next time. It may need to be loaded again after closing the app.");
-    }
+        Hints: String(r.hints || r.Hints || "").trim(),
+        CreatorUserId: String(r.creator_user_id || r.CreatorUserId || r["Creator User ID"] || "").trim(),
+        SetterSocialHandles: String(r.setter_social_handles || r["Social Handles"] || r.social_handles || "").trim(),
+        WorkshopCirclePostUrl: String(r.workshop_circle_post_url || r["Play Link"] || r.play_link || "").trim(),
+
+        AIThoughts: hasAiNote ? [aiAssessment, aiNote].filter(Boolean).join("\n") : "",
+        Assessment: String(saved.Assessment || "").trim(),
+        Note: String(saved.Note || "").trim(),
+        UpdatedAt: Number(saved.UpdatedAt || 0) || 0
+      };
+    }).filter(r => r.Id && r.Clue && r.Answer);
+
+    applyHardFilters(allClues);
 
     syncTabs();
-    loadCSVText(text);
-  };
-
-  reader.onerror = ()=>{
-    alert("Unable to read that CSV file. The current batch has not been changed.");
-  };
-
-  reader.readAsText(file);
+    rebuildQueue();
+    render();
+  }catch(e){
+    card.innerHTML = "<p class='clueLine'>Load error.</p>";
+    console.error(e);
+  }
 }
 
 /* ===================== QUEUE / RENDER ===================== */
@@ -741,7 +660,7 @@ function exportCSV(){
     creator_user_id: c.CreatorUserId,
     setter_name: c.Writer,
     setter_social_handles: c.SetterSocialHandles,
-    parent_clue_id: c.ParentClueId,
+    parent_clue_id: c.Id,
     workshop_circle_post_url: c.WorkshopCirclePostUrl,
     assessment: c.Assessment,
     note: c.Note
@@ -765,17 +684,51 @@ function exportCSV(){
   }
 }
 
+function resetProgress(){
+  if (!confirm("Reset assessments/notes? (Stars stay)")) return;
+
+  localStorage.removeItem(PROGRESS_KEY);
+  localStorage.removeItem(VIEW_KEY);
+  localStorage.removeItem(LAST_EXPORT_KEY);
+
+  progress = { byId:{} };
+  viewMode = "all";
+
+  syncTabs();
+  loadSheet();
+}
+
 /* ===================== NOTES ===================== */
+const thoughtsBtn = document.getElementById("showThoughts");
+const draft = document.getElementById("noteText");
+let noteClue = null;
+function updateThoughtsButton(){
+  const thoughts = noteClue?.AIThoughts || "";
+  const inserted = !!thoughts && draft.value.includes(thoughts);
+  thoughtsBtn.disabled = !thoughts || inserted;
+  thoughtsBtn.textContent = !thoughts ? "No AI thoughts" : inserted ? "Thoughts added" : "Show AI thoughts";
+}
+draft.addEventListener("input",updateThoughtsButton);
+thoughtsBtn.addEventListener("click",()=>{
+  if(!noteClue || !noteClue.AIThoughts || thoughtsBtn.disabled) return;
+  draft.value = (draft.value.trim() ? draft.value + "\n\n" : "") + noteClue.AIThoughts;
+  draft.scrollTop = draft.scrollHeight;
+  updateThoughtsButton();
+});
 function openNote(){
   if (!queue[currentIndex]) return;
-  document.getElementById("noteText").value = queue[currentIndex].Note || "";
+  if (card.className.startsWith("swipe-")) return;
+  noteClue = queue[currentIndex];
+  draft.value = noteClue.Note || "";
+  updateThoughtsButton();
   document.getElementById("noteOverlay").style.display = "block";
   document.body.classList.add("modal-open");
 }
 
 function saveNote(){
-  if (!queue[currentIndex]) return;
-  const c = queue[currentIndex];
+  if (!noteClue) return;
+  const c = noteClue;
+  noteClue = null;
 
   c.Note = document.getElementById("noteText").value || "";
 
@@ -818,6 +771,7 @@ function syncTabs(){
 
 /* ===================== ANIMATION + SWIPES ===================== */
 function animateSwipe(dir, cb){
+  if (noteClue) return;
   buzz(20);
   card.classList.add(`swipe-${dir}`);
   flashEmoji({left:"❌", right:"💡", down:"⭐"}[dir] || "");
@@ -877,12 +831,7 @@ document.getElementById("btnNote").addEventListener("click", openNote);
 document.getElementById("btnUndo").addEventListener("click", undo);
 
 document.getElementById("exportBtn").addEventListener("click", exportCSV);
-document.getElementById("loadBtn").addEventListener("click", chooseCSV);
-document.getElementById("csvFileInput").addEventListener("change", (e)=>{
-  const file = e.target.files && e.target.files[0];
-  handleCSVFile(file);
-  e.target.value = "";
-});
+document.getElementById("resetBtn").addEventListener("click", resetProgress);
 
 document.getElementById("noteSaveBtn").addEventListener("click", saveNote);
 
@@ -912,7 +861,7 @@ function escapeHTMLAttr(s){
 
 /* Init */
 syncTabs();
-window.onload = loadSavedBatch;
+window.onload = loadSheet;
 </script>
 </body>
 </html>
