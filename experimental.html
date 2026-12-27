@@ -29,7 +29,7 @@
  ]
 }'>
 
-<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Sansita:wght@700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
 <script src="https://hammerjs.github.io/dist/hammer.min.js"></script>
 <style>
@@ -249,26 +249,26 @@ body.modal-open { inset: 0; }
 #title-wrapper { margin-bottom: 1.35rem; line-height: 1; }
 #title-wrapper img { height: 42px; max-width: 100%; object-fit: contain; }
 #tabs {
-  gap: 4px;
-  padding: 4px;
-  margin-bottom: 1.05rem;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: .9rem;
   background: var(--paper);
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  width: min(100%, 232px);
+  width: min(100%, 186px);
 }
 .tab {
   flex: 1;
   text-align: center;
-  font-size: .98rem;
+  font-size: .9rem;
   font-weight: 800;
-  padding: .52rem .9rem;
+  padding: .4rem .65rem;
   border: 1.5px solid transparent;
   border-radius: 999px;
   background: transparent;
   color: var(--ink);
   box-shadow: none;
-  min-height: 42px;
+  min-height: 38px;
 }
 .tab.active { background: var(--pink); border-color: var(--line); }
 #assessmentCounts {
@@ -302,13 +302,13 @@ body.modal-open { inset: 0; }
   border-radius: 20px;
   box-shadow: 4px 4px 0 var(--ink);
   padding: 1.65rem 1.35rem 1.25rem;
-  font-size: clamp(1.35rem, 5.6vw, 1.65rem);
-  font-weight: 700;
+  font-size: clamp(1.45rem, 6vw, 1.75rem);
+  font-weight: 600;
   line-height: 1.43;
   overflow-wrap: anywhere;
   margin-bottom: 1.55rem;
 }
-.clueLine { font-weight: 700; margin: 0 0 1.35rem; }
+.clueLine { font-weight: 600; margin: 0 0 1.35rem; }
 .clueLine:last-child { margin-bottom: 0; }
 .enum { opacity: 1; font-weight: inherit; margin-left: 0; }
 .answerLine { margin: 0 0 1.15rem; }
@@ -324,6 +324,20 @@ body.modal-open { inset: 0; }
   line-height: 1.4;
   letter-spacing: .13em;
   font-weight: 800;
+}
+#answer:not(.revealed):not(.hintShown) {
+  background: #f0f2f5;
+  border-color: #e1e4e8;
+  color: transparent;
+  font-size: 0;
+  letter-spacing: 0;
+}
+#answer:not(.revealed):not(.hintShown)::after {
+  content: "Reveal";
+  color: var(--muted);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.4;
 }
 #answer.revealed {
   background: #f3e3fa;
@@ -376,12 +390,12 @@ body.modal-open { inset: 0; }
   padding: .5rem .15rem;
   background: var(--paper);
   color: var(--ink);
-  border: 1.5px solid var(--line);
+  border: none;
   border-radius: 12px;
-  box-shadow: 2px 2px 0 var(--ink);
+  box-shadow: none;
   text-shadow: none;
   line-height: 1;
-  transition: transform 100ms, box-shadow 100ms;
+  transition: transform 100ms, opacity 100ms;
 }
 .emoji-btn::after {
   content: attr(aria-label);
@@ -393,29 +407,28 @@ body.modal-open { inset: 0; }
 #btnNo { background: #ffe4e4; }
 #btnWorkshop { background: #fff2b3; }
 #btnPerfect { background: var(--pink); }
-.emoji-btn:active { transform: translate(2px,2px); box-shadow: none; }
+.emoji-btn:active { transform: scale(.96); opacity: .85; }
 #bottomButtons {
-  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  padding: 0;
   background: var(--sky);
-  border-top: 1px solid rgba(21,21,21,.13);
+  border: none;
   justify-content: center;
-  gap: 10px;
+  gap: 0;
 }
 #bottomButtons button {
   flex: 1 1 0;
-  max-width: 215px;
+  max-width: none;
   min-width: 0;
-  min-height: 48px;
-  padding: .62rem .45rem;
-  border: 1.5px solid var(--line);
-  border-radius: 999px;
-  color: var(--ink);
-  font: 700 1.08rem 'Sansita', 'Mulish', system-ui, sans-serif;
-  box-shadow: 2px 2px 0 var(--ink);
+  min-height: 52px;
+  padding: .95rem .6rem calc(.95rem + env(safe-area-inset-bottom));
+  border: none;
+  border-radius: 0;
+  font: 600 1.05rem 'Mulish', system-ui, sans-serif;
+  box-shadow: none;
 }
-#exportBtn { background: var(--pink); }
-#loadBtn { background: var(--paper); }
-#bottomButtons button:active { transform: translate(2px,2px); box-shadow: none; }
+#exportBtn { background: var(--ink); color: var(--paper); }
+#loadBtn { background: var(--pink); color: var(--ink); }
+#bottomButtons button:active { opacity: .85; }
 #noteOverlay {
   width: calc(100% - 32px);
   max-width: 400px;
