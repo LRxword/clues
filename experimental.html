@@ -1,944 +1,1180 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>ClueLab</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<meta charset="UTF-8" />
+<title>ClueSmash – experimental</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+
+<!-- iOS Web App Settings -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="cluesmash">
+<meta name="theme-color" content="#add3ff">
+<link rel="apple-touch-icon" href="icon.png">
+
+<!-- Embedded Manifest -->
+<link rel="manifest" href='data:application/manifest+json,{
+ "name":"cluesmash",
+ "short_name":"cluesmash",
+ "display":"standalone",
+ "background_color":"#add3ff",
+ "theme_color":"#add3ff",
+ "icons":[
+   {
+     "src":"icon.png",
+     "sizes":"512x512",
+     "type":"image/png"
+   }
+ ]
+}'>
+
+<link href="https://fonts.googleapis.com/css2?family=Mulish:wght@400;600;700;800&family=Sansita:wght@700&display=swap" rel="stylesheet" />
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.3.2/papaparse.min.js"></script>
-
+<script src="https://hammerjs.github.io/dist/hammer.min.js"></script>
 <style>
-:root{
-  --bg:#090b10;
-  --panel:#11141b;
-  --panel2:#171b24;
-  --card:#f7f3ea;
-  --ink:#111318;
-  --muted:#8b93a5;
-  --line:#272d3a;
-  --good:#48d597;
-  --maybe:#ffd166;
-  --bad:#ff6b6b;
-  --accent:#8ab4ff;
+/* Base */
+body {
+margin: 0;
+font-family: 'Montserrat', sans-serif;
+background: #cce7ff;
+min-height: 100dvh;
+display: flex;
+flex-direction: column;
+align-items: center;
+padding: 1.4rem 1rem 6.2rem;
+color: white;
+user-select: none;
+overflow-x: hidden;
+}
+body.modal-open { position: fixed; width: 100%; overflow: hidden; }
+
+#title-wrapper { margin-bottom: 0.5rem; }
+#title-wrapper img { height: 38px; }
+
+/* Tabs */
+#tabs { display: flex; gap: 0.75rem; margin-bottom: 0.6rem; }
+.tab {
+padding: 0.42rem 0.95rem;
+font-size: 0.95rem;
+font-weight: 700;
+border-radius: 18px;
+cursor: pointer;
+background: #fff;
+color: #000;
+border: 2px solid #000;
+box-shadow: 4px 4px 0 #000;
+}
+.tab.active { background: #fff2b3; }
+
+/* Counts + progress */
+#assessmentCounts { font-size: 1rem; margin-bottom: 0.35rem; color: #222; }
+#progress {
+width: 90vw; max-width: 460px; height: 5px;
+background: rgba(255,255,255,0.35);
+border-radius: 999px;
+overflow: hidden;
+}
+#progressBar { height: 100%; width: 0%; background: #ffe6e6; transition: width 0.25s ease; }
+#progressCount { font-size: 1.05rem; margin: 0.65rem 0 0.95rem; color: #222; }
+
+/* Card */
+#card {
+background: white;
+color: #222;
+border: 3px solid #000;
+border-radius: 22px;
+padding: 1.55rem 1.35rem 1.65rem;
+font-size: 1.35rem;
+line-height: 1.55;
+box-shadow: 6px 6px 0 #000;
+text-align: center;
+width: 78vw;
+max-width: 360px;
+margin-bottom: 1.25rem;
+transition: transform 0.4s ease, opacity 0.4s ease;
+}
+#card.swipe-left  { transform: translateX(-150%) rotate(-20deg); opacity: 0; }
+#card.swipe-right { transform: translateX(150%) rotate(20deg); opacity: 0; }
+#card.swipe-down  { transform: translateY(150%) rotate(15deg); opacity: 0; }
+
+/* Pane spacing */
+.clueLine { margin: 0 0 1.2rem 0; font-weight: 400; }
+.answerLine { margin: 0 0 1.2rem 0; }
+
+#writer {
+margin: 0;
+font-size: 1.05rem;
+color: #555;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 0.45rem;
 }
 
-*{box-sizing:border-box}
-
-body{
-  margin:0;
-  min-height:100dvh;
-  font-family:Inter,system-ui,sans-serif;
-  background:
-    radial-gradient(circle at 20% 0%,#1d335f 0,transparent 34%),
-    radial-gradient(circle at 90% 18%,#3a1b52 0,transparent 30%),
-    var(--bg);
-  color:white;
-  padding:18px;
+/* Enumeration same font/size as clue */
+.enum {
+font: inherit;
+font-size: inherit;
+font-weight: 400;
+color: inherit;
+opacity: 0.95;
+white-space: nowrap;
+margin-left: 0.2rem;
 }
 
-.app{
-  max-width:980px;
-  margin:0 auto;
-  display:grid;
-  gap:14px;
+/* Answer / hint */
+#answer {
+cursor: pointer;
+padding: 0.45em 1.45em;
+border-radius: 12px;
+background: black;
+color: black;
+letter-spacing: 0.18em;
+display: inline-block;
+white-space: pre-wrap;
+font-size: 1.2rem;
+line-height: 1.4;
+}
+#answer.revealed { background: none; color: #222; letter-spacing: normal; }
+#answer.hintShown { background: #fff; color: #3366cc; letter-spacing: normal; }
+
+/* Stars */
+.setterStar { font-size: 1.15rem; transform: translateY(1px); }
+.setterStar.starred { color: #f4c430; opacity: 1; }
+.setterStar.unstarred { color: #999; opacity: 0.35; }
+
+/* Emoji controls */
+#buttons { display: flex; gap: 2.4rem; font-size: 2.15rem; align-items: center; margin-bottom: 0.9rem; }
+.emoji-btn { cursor: pointer; text-shadow: 2px 2px 0 rgba(0,0,0,0.2); }
+
+/* Bottom fixed buttons */
+#bottomButtons { position: fixed; bottom: 0; left: 0; width: 100%; display: flex; z-index: 10; }
+#bottomButtons button {
+flex: 1;
+padding: 1rem;
+font-size: 1.05rem;
+font-weight: 700;
+color: white;
+border: none;
+cursor: pointer;
+}
+#exportBtn { background: #222; }
+#loadBtn { background: #e53935; }
+
+/* Flash */
+#flashMessage {
+position: fixed;
+top: 40%;
+left: 50%;
+transform: translate(-50%, -50%);
+font-size: 4.6rem;
+opacity: 0;
+transition: opacity 0.25s ease, transform 0.25s ease;
+pointer-events: none;
+z-index: 999;
+}
+#flashMessage.show { opacity: 1; transform: translate(-50%, -50%) scale(1.15); }
+
+/* Notes overlay */
+#noteOverlay {
+display: none;
+position: fixed;
+top: 18%;
+left: 50%;
+transform: translateX(-50%);
+width: 80%;
+max-width: 320px;
+background: white;
+color: #222;
+border-radius: 20px;
+padding: 1.2rem;
+box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+z-index: 1000;
+border: 3px solid #000;
+}
+#noteText {
+width: 92%;
+height: 110px;
+font-size: 1.1rem;
+padding: 0.6rem;
+border: 2px solid #000;
+border-radius: 10px;
+resize: none;
+font-family: inherit;
+}
+#noteOverlay button {
+margin-top: 0.85rem;
+width: 100%;
+padding: 0.7rem;
+background: #222;
+color: #fff;
+border: none;
+border-radius: 10px;
+font-weight: 700;
+cursor: pointer;
+}
+  #noteActions {display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:8px}
+  #showThoughts[hidden] {display:none}
+  #showThoughts[hidden] + #noteSaveBtn {grid-column:1 / -1}
+  #noteActions button {min-height:44px;padding:.65rem .25rem;font-size:.9rem;font-family:inherit}
+  #noteActions #showThoughts {background:#cce7ff;color:#172e45;border:1px solid #90bcdf}
+  #noteActions #showThoughts:disabled {background:#eee;color:#555;border-color:#ddd;cursor:default}
+  #noteText {box-sizing:border-box;width:100%;user-select:text;display:block}
+  #noteOverlay {max-height:70dvh;overflow:auto}
+  body.modal-open > :not(#noteOverlay) {pointer-events:none}
+
+/* ===================== EXPERIMENTAL VISUAL THEME ===================== */
+/* Styling only; the original appraisal, CSV and storage code is unchanged. */
+:root {
+  --sky: #add3ff;
+  --pink: #f5d1fd;
+  --ink: #151515;
+  --paper: #ffffff;
+  --muted: #475365;
+  --line: #151515;
+  --content-width: 440px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background: var(--sky);
+  color: var(--ink);
+  font-family: 'Mulish', system-ui, sans-serif;
+  min-height: 100dvh;
+  padding: max(1.5rem, env(safe-area-inset-top)) 16px
+    calc(100px + env(safe-area-inset-bottom));
+  -webkit-tap-highlight-color: transparent;
+}
+body.modal-open { inset: 0; }
+#title-wrapper { margin-bottom: 1.35rem; line-height: 1; }
+#title-wrapper img { height: 42px; max-width: 100%; object-fit: contain; }
+#tabs {
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 1.05rem;
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  width: min(100%, 232px);
+}
+.tab {
+  flex: 1;
+  text-align: center;
+  font-size: .98rem;
+  font-weight: 800;
+  padding: .52rem .9rem;
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  box-shadow: none;
+  min-height: 42px;
+}
+.tab.active { background: var(--pink); border-color: var(--line); }
+#assessmentCounts {
+  font-size: .86rem;
+  font-weight: 700;
+  color: var(--muted);
+  text-align: center;
+  margin-bottom: .55rem;
+  font-variant-numeric: tabular-nums;
+}
+#progress {
+  width: 100%;
+  max-width: var(--content-width);
+  height: 8px;
+  border: 1px solid var(--ink);
+  background: #eaf4ff;
+}
+#progressBar { background: var(--ink); border-radius: 999px; }
+#progressCount {
+  color: var(--muted);
+  font-weight: 800;
+  font-size: .83rem;
+  margin: .5rem 0 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+#card {
+  width: 100%;
+  max-width: var(--content-width);
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 4px 4px 0 var(--ink);
+  padding: 1.65rem 1.35rem 1.25rem;
+  font-size: clamp(1.35rem, 5.6vw, 1.65rem);
+  font-weight: 700;
+  line-height: 1.43;
+  overflow-wrap: anywhere;
+  margin-bottom: 1.55rem;
+}
+.clueLine { font-weight: 700; margin: 0 0 1.35rem; }
+.clueLine:last-child { margin-bottom: 0; }
+.enum { opacity: 1; font-weight: inherit; margin-left: 0; }
+.answerLine { margin: 0 0 1.15rem; }
+#answer {
+  max-width: 100%;
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--ink);
+  border: 1.5px solid var(--ink);
+  border-radius: 10px;
+  padding: .65rem 1.1rem;
+  font-size: 1rem;
+  line-height: 1.4;
+  letter-spacing: .13em;
+  font-weight: 800;
+}
+#answer.revealed {
+  background: #f3e3fa;
+  color: var(--ink);
+  border-color: #dbc3e6;
+  letter-spacing: .055em;
+  font-size: 1.2rem;
+}
+#answer.hintShown {
+  width: 100%;
+  background: #f2f6fc;
+  color: #26374d;
+  border-color: #d9e4f3;
+  text-align: left;
+  letter-spacing: normal;
+  font-weight: 600;
+  font-size: 1rem;
+  line-height: 1.5;
+  padding: .75rem .9rem;
+}
+#writer {
+  color: var(--muted);
+  font-weight: 600;
+  font-size: .91rem;
+  border-top: 1px solid #e8e9ed;
+  padding-top: .9rem;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.setterStar { font-size: 1.15rem; }
+.setterStar.starred { color: #bd8500; }
+.setterStar.unstarred { color: #7b8796; opacity: .7; }
+#buttons {
+  width: 100%;
+  max-width: var(--content-width);
+  display: grid;
+  grid-template-columns: repeat(5,minmax(0,1fr));
+  gap: 6px;
+  align-items: stretch;
+  margin-bottom: 1rem;
+  font-size: 1.55rem;
+}
+.emoji-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: .5rem .15rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 2px 2px 0 var(--ink);
+  text-shadow: none;
+  line-height: 1;
+  transition: transform 100ms, box-shadow 100ms;
+}
+.emoji-btn::after {
+  content: attr(aria-label);
+  font-family: 'Mulish', system-ui, sans-serif;
+  font-size: clamp(.62rem, 2.5vw, .78rem);
+  font-weight: 800;
+  line-height: 1.2;
+}
+#btnNo { background: #ffe4e4; }
+#btnWorkshop { background: #fff2b3; }
+#btnPerfect { background: var(--pink); }
+.emoji-btn:active { transform: translate(2px,2px); box-shadow: none; }
+#bottomButtons {
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  background: var(--sky);
+  border-top: 1px solid rgba(21,21,21,.13);
+  justify-content: center;
+  gap: 10px;
+}
+#bottomButtons button {
+  flex: 1 1 0;
+  max-width: 215px;
+  min-width: 0;
+  min-height: 48px;
+  padding: .62rem .45rem;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  color: var(--ink);
+  font: 700 1.08rem 'Sansita', 'Mulish', system-ui, sans-serif;
+  box-shadow: 2px 2px 0 var(--ink);
+}
+#exportBtn { background: var(--pink); }
+#loadBtn { background: var(--paper); }
+#bottomButtons button:active { transform: translate(2px,2px); box-shadow: none; }
+#noteOverlay {
+  width: calc(100% - 32px);
+  max-width: 400px;
+  border: 2px solid var(--line);
+  padding: 1rem;
+  box-shadow: 4px 4px 0 var(--ink), 0 0 0 100vmax rgba(21,21,21,.24);
+  border-radius: 18px;
+}
+#noteText { border: 1.5px solid var(--line); font-size: 1rem; }
+#noteOverlay button {
+  font: 800 .95rem 'Mulish', system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--pink);
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+}
+#noteActions #showThoughts { background: #eaf4ff; color: var(--ink); border-color: var(--line); }
+#noteActions #showThoughts:disabled { background: #eee; color: #555; border-color: #ddd; }
+@media (min-width: 600px) {
+  body { padding-top: 2rem; }
+  #title-wrapper { margin-bottom: 1.5rem; }
+  #card { padding: 2rem 1.8rem 1.5rem; }
+  #buttons { gap: 8px; }
+}
+@media (max-width: 350px) {
+  body { padding-inline: 12px; }
+  #buttons { gap: 4px; }
+  .emoji-btn { border-radius: 10px; }
+  #card { padding-inline: 1rem; }
 }
 
-header{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-}
-
-.brand{
-  display:flex;
-  flex-direction:column;
-  gap:2px;
-}
-
-.brand h1{
-  margin:0;
-  font-size:1.35rem;
-  letter-spacing:-.04em;
-}
-
-.brand span{
-  color:var(--muted);
-  font-size:.82rem;
-}
-
-.badge{
-  border:1px solid var(--line);
-  background:#ffffff10;
-  color:#dbe6ff;
-  padding:8px 11px;
-  border-radius:999px;
-  font-size:.78rem;
-  font-weight:700;
-}
-
-.stats{
-  display:grid;
-  grid-template-columns:repeat(4,1fr);
-  gap:8px;
-}
-
-.stat{
-  background:linear-gradient(180deg,var(--panel2),var(--panel));
-  border:1px solid var(--line);
-  border-radius:18px;
-  padding:12px;
-}
-
-.stat b{
-  display:block;
-  font-size:1.25rem;
-}
-
-.stat span{
-  color:var(--muted);
-  font-size:.72rem;
-  font-weight:700;
-  text-transform:uppercase;
-}
-
-.progress{
-  height:6px;
-  background:#ffffff15;
-  border-radius:999px;
-  overflow:hidden;
-}
-
-.progress div{
-  height:100%;
-  width:0%;
-  background:linear-gradient(90deg,var(--bad),var(--maybe),var(--good));
-  transition:.25s;
-}
-
-.controls{
-  display:flex;
-  gap:8px;
-  overflow:auto;
-  padding-bottom:3px;
-}
-
-button{
-  border:0;
-  font:inherit;
-  font-weight:800;
-  cursor:pointer;
-}
-
-.chip{
-  white-space:nowrap;
-  border:1px solid var(--line);
-  background:#ffffff0d;
-  color:white;
-  padding:9px 12px;
-  border-radius:999px;
-}
-
-.chip.active{
-  background:white;
-  color:#111;
-}
-
-.search{
-  width:100%;
-  background:var(--panel);
-  border:1px solid var(--line);
-  color:white;
-  border-radius:16px;
-  padding:13px 14px;
-  outline:none;
-  font-weight:600;
-}
-
-.main{
-  display:grid;
-  grid-template-columns:1fr;
-  gap:14px;
-}
-
-.card{
-  background:var(--card);
-  color:var(--ink);
-  border-radius:28px;
-  padding:22px;
-  min-height:390px;
-  display:flex;
-  flex-direction:column;
-  justify-content:space-between;
-  box-shadow:0 24px 80px #0008;
-}
-
-.meta{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:12px;
-  color:#6f7580;
-  font-size:.82rem;
-  font-weight:800;
-  text-transform:uppercase;
-}
-
-.clue{
-  font-size:clamp(1.8rem,7vw,3.2rem);
-  line-height:1.04;
-  letter-spacing:-.07em;
-  font-weight:800;
-  margin:28px 0;
-}
-
-.enum{
-  font-size:.62em;
-  color:#6d7179;
-  letter-spacing:-.02em;
-  white-space:nowrap;
-}
-
-.answer{
-  width:100%;
-  min-height:66px;
-  border-radius:20px;
-  background:#111318;
-  color:#111318;
-  padding:16px;
-  font-size:1.18rem;
-  font-weight:800;
-  letter-spacing:.18em;
-  text-align:left;
-  white-space:pre-wrap;
-}
-
-.answer.hint{
-  background:#eef4ff;
-  color:#2855aa;
-  letter-spacing:0;
-  font-size:1rem;
-  line-height:1.35;
-}
-
-.answer.show{
-  background:#fff2b8;
-  color:#111;
-  letter-spacing:0;
-}
-
-.writer{
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  color:#535863;
-  font-weight:800;
-  margin-top:18px;
-}
-
-.panel{
-  background:linear-gradient(180deg,var(--panel2),var(--panel));
-  border:1px solid var(--line);
-  border-radius:24px;
-  padding:14px;
-  display:grid;
-  gap:10px;
-}
-
-.actions{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-}
-
-.action{
-  border-radius:18px;
-  padding:14px 8px;
-  color:#111;
-}
-
-.no{background:var(--bad)}
-.workshop{background:var(--maybe)}
-.perfect{background:var(--good)}
-
-.tools{
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:8px;
-}
-
-.tool{
-  background:#ffffff0f;
-  color:white;
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:11px 8px;
-}
-
-textarea{
-  width:100%;
-  min-height:92px;
-  resize:vertical;
-  background:#080a0f;
-  border:1px solid var(--line);
-  color:white;
-  border-radius:18px;
-  padding:13px;
-  font:inherit;
-  outline:none;
-}
-
-.preview{
-  display:none;
-}
-
-.mini{
-  background:#ffffff0d;
-  border:1px solid var(--line);
-  border-radius:16px;
-  padding:11px;
-  color:#d8deea;
-  font-size:.84rem;
-}
-
-.mini b{
-  display:block;
-  color:white;
-  margin-bottom:4px;
-}
-
-.footer{
-  position:fixed;
-  left:0;
-  right:0;
-  bottom:0;
-  display:grid;
-  grid-template-columns:1fr 1fr;
-}
-
-.footer button{
-  padding:16px;
-  color:white;
-}
-
-.export{background:#181d27}
-.reset{background:#9f2f3a}
-
-.toast{
-  position:fixed;
-  top:35%;
-  left:50%;
-  transform:translate(-50%,-50%) scale(.9);
-  opacity:0;
-  pointer-events:none;
-  font-size:4rem;
-  transition:.18s;
-}
-
-.toast.show{
-  opacity:1;
-  transform:translate(-50%,-50%) scale(1.1);
-}
-
-@media(min-width:820px){
-  .main{grid-template-columns:1fr 310px}
-  .panel{align-self:start;position:sticky;top:18px}
-  .preview{display:grid;gap:8px}
-}
-
-@media(max-width:520px){
-  .stats{grid-template-columns:repeat(2,1fr)}
-  body{padding:14px 12px 90px}
-}
 </style>
 </head>
 
 <body>
-<div class="toast" id="toast"></div>
+<div id="title-wrapper"><img src="https://i.imgur.com/3cTvC1h.png" alt="logo"></div>
 
-<main class="app">
-  <header>
-    <div class="brand">
-      <h1>ClueLab</h1>
-      <span>experimental review mode</span>
-    </div>
-    <div class="badge" id="status">Loading</div>
-  </header>
+<div id="tabs">
+<div class="tab" data-view="all">All</div>
+<div class="tab" data-view="stars">Stars</div>
+</div>
 
-  <section class="stats">
-    <div class="stat"><b id="leftCount">–</b><span>left</span></div>
-    <div class="stat"><b id="noCount">0</b><span>no</span></div>
-    <div class="stat"><b id="workshopCount">0</b><span>workshop</span></div>
-    <div class="stat"><b id="perfectCount">0</b><span>perfect</span></div>
-  </section>
+<div id="assessmentCounts">No: 0 | Workshop: 0 | Perfect: 0</div>
+<div id="progress"><div id="progressBar"></div></div>
+<div id="progressCount"></div>
+<div id="flashMessage"></div>
 
-  <div class="progress"><div id="progressBar"></div></div>
+<div id="card" style="display:none;"></div>
 
-  <div class="controls">
-    <button class="chip" data-view="priority">Priority</button>
-    <button class="chip" data-view="all">All</button>
-    <button class="chip" data-view="stars">Stars</button>
-    <button class="chip" data-view="unnoted">No notes</button>
+<div id="buttons">
+<span class="emoji-btn" id="btnNo" aria-label="No">❌</span>
+<span class="emoji-btn" id="btnWorkshop" aria-label="Workshop">💡</span>
+<span class="emoji-btn" id="btnPerfect" aria-label="Perfect">⭐</span>
+<span class="emoji-btn" id="btnNote" aria-label="Note">✏️</span>
+<span class="emoji-btn" id="btnUndo" aria-label="Undo">↩️</span>
+</div>
+
+<div id="bottomButtons">
+<button id="exportBtn">Download CSV</button>
+<button id="loadBtn">Load CSV</button>
+<input type="file" id="csvFileInput" accept=".csv,text/csv" style="display:none;">
+</div>
+
+<div id="noteOverlay">
+  <textarea id="noteText" aria-label="Your note" placeholder="Add a note..."></textarea>
+  <div id="noteActions">
+    <button type="button" id="showThoughts" hidden>Show AI thoughts</button>
+    <button type="button" id="noteSaveBtn">Save</button>
   </div>
-
-  <input class="search" id="searchInput" placeholder="Search clue, answer or setter…">
-
-  <section class="main">
-    <article class="card" id="card">
-      <div class="clue">Loading…</div>
-    </article>
-
-    <aside class="panel">
-      <div class="actions">
-        <button class="action no" id="btnNo">Reject</button>
-        <button class="action workshop" id="btnWorkshop">Workshop</button>
-        <button class="action perfect" id="btnPerfect">Perfect</button>
-      </div>
-
-      <div class="tools">
-        <button class="tool" id="btnReveal">Reveal</button>
-        <button class="tool" id="btnSkip">Skip</button>
-        <button class="tool" id="btnUndo">Undo</button>
-      </div>
-
-      <textarea id="noteText" placeholder="Notes auto-save…"></textarea>
-
-      <div class="preview" id="preview"></div>
-    </aside>
-  </section>
-</main>
-
-<footer class="footer">
-  <button class="export" id="exportBtn">Download CSV</button>
-  <button class="reset" id="resetBtn">Reset</button>
-</footer>
+</div>
 
 <script>
-const SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/e/2PACX-1vSsSUD7PgliCuhNkFFA3nyjes14LHlg1Gp2wuLlG5DU6FIp4CwP0lbrmGLuGe_DlhlbdM6fh_xwb2sZ/pub?output=csv";
-
+/* ===================== CONFIG ===================== */
 const PROGRESS_KEY = "clueMatch_simple_v1";
-const VIEW_KEY = "cluelab_view";
+const VIEW_KEY = "clueMatchView";
 const STARS_KEY = "clueMatchSetterStars";
 const LAST_EXPORT_KEY = "cluesmash_lastExportedAt";
+const BATCH_CSV_KEY = "cluesmash_loadedCSV_v1";
+const BATCH_NAME_KEY = "cluesmash_loadedCSVName_v1";
 
-const INITIAL_STARS = [
-  "Adam Boyd","Adrian Paris","Adrián París","Alex Ritter","Amanda C","Andrew Phelps",
-  "Annie R","Arbel Feldman","Bill Lash","Billy Frank","Campbell H","Dan Heath",
-  "David Hassine","Dean Harding","Dr W","Eamonn S","Emily C","Ethan R","Eulerian",
-  "Gabriel K.","Gregory Lewis","Jack Porter","Jake Burrow","Jamie T","Jasel","Jay",
-  "JimbieP","Jo J","Johnny Quarrie","Kelly Hicks","Lucy","Martin","Nate Mizelle",
-  "Oren","Pete Bowdon","Peter Green","Phil McLean","Rob D","Ryan Gittins",
-  "Sam Mount (Kaldar)","Seivad","Stevie Reed","Tanner Burton","Tyler Hopp","Bluejay","hurblub"
-];
+const INITIAL_STARS = ["Adam Boyd","Adrian Paris","Adrián París","Alex Ritter","Amanda C","Andrew Phelps","Annie R","Arbel Feldman","Ayylexis","B N Z","Bill Lash","Billy Frank","CactusKex","Campbell H","Campsite","Cole Baron","Dan Heath","David Hassine","Dean Harding","Doug Thompson","Dr W","Dr_H","Eamonn S","Emilia D","Emily C","Ethan R","Eulerian","Felix H :)","Gabriel K.","Gregory Lewis","hattie","hevorius","HFGO","Holypeanut","Jack Porter","jaimen","Jake Burrow","James & Ollie","Jamie T","Jasel","Jay","JimbieP","Jo J","Jo O","Jody O","Johnny Quarrie","jojo!","jvsn89","Kelly Hicks","Lee Hoe","Lucy","Luminoid","Martin","Mattasdqwe","mattLOLd","maya00","mayasibul00","NatalyBenderskyShalem","Nate Mizelle","NateMiz","Nixfriarr","null","Óin Stoch","Oren","Pete Bowdon","Pete Craw","Peter Green","Phil McLean","Rob D","Rusty","Ryan Gittins","saintmark_w","Sam Mount (Kaldar)","Schrödie’s Cat","Seivad","sngpretzel","Stevie Reed","Supware","Tanner Burton","That Observer","Tyler Hopp","Tyr","vaughn","ventimony","Bluejay","hurblub"];
 
+/* ===================== STATE ===================== */
 let allClues = [];
 let queue = [];
 let currentIndex = 0;
-let revealState = 0;
-let history = [];
 
-let viewMode = localStorage.getItem(VIEW_KEY) || "priority";
+let viewMode = localStorage.getItem(VIEW_KEY) || "all";
 
-let progress = safeJSON(localStorage.getItem(PROGRESS_KEY), { byId:{} });
-if (!progress.byId) progress.byId = {};
+let progress = {};
+try { progress = JSON.parse(localStorage.getItem(PROGRESS_KEY) || '{"byId":{}}'); }
+catch { progress = { byId:Object.create(null) }; }
+progress.byId = Object.assign(Object.create(null), progress.byId || {});
 
-let setterStars = safeJSON(localStorage.getItem(STARS_KEY), {});
+let setterStars = {};
+try { setterStars = JSON.parse(localStorage.getItem(STARS_KEY) || "{}"); }
+catch { setterStars = {}; }
+if (!setterStars || typeof setterStars !== "object") setterStars = {};
 
-const $ = id => document.getElementById(id);
+const history = [];
 
-function safeJSON(s,f){
-  try { return JSON.parse(s || ""); }
-  catch { return f; }
-}
+/* ===================== UI ===================== */
+const card = document.getElementById("card");
+const flash = document.getElementById("flashMessage");
 
-function escapeHTML(s){
-  return String(s || "")
-    .replaceAll("&","&amp;")
-    .replaceAll("<","&lt;")
-    .replaceAll(">","&gt;")
-    .replaceAll('"',"&quot;")
-    .replaceAll("'","&#39;");
+const assessmentCounts = document.getElementById("assessmentCounts");
+const progressBar = document.getElementById("progressBar");
+const progressCount = document.getElementById("progressCount");
+
+function buzz(ms=20){ if (navigator.vibrate) navigator.vibrate(ms); }
+function flashEmoji(e){
+flash.textContent = e;
+flash.classList.add("show");
+setTimeout(()=>flash.classList.remove("show"), 450);
 }
 
 function writerKey(name){
-  return String(name || "").trim().toLowerCase().replace(/\s+/g," ");
+return String(name||"").trim().toLowerCase().replace(/\s+/g,' ');
 }
 
-function seedStars(){
-  let changed = false;
-  for (const name of INITIAL_STARS){
-    const key = writerKey(name);
-    if (key && !(key in setterStars)){
-      setterStars[key] = true;
-      changed = true;
-    }
-  }
-  if (changed) localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
+/* Seed stars once (only adds missing keys) */
+(function seedStarsOnce(){
+let changed = false;
+for (const n of INITIAL_STARS){
+const k = writerKey(n);
+if (k && !(k in setterStars)){
+setterStars[k] = true;
+changed = true;
 }
+}
+if (changed) localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
+})();
 
 function isStarSetter(name){
-  return !!setterStars[writerKey(name)];
+return !!setterStars[writerKey(name)];
+}
+function toggleStarSetter(name){
+const k = writerKey(name);
+if (!k) return false;
+setterStars[k] = !setterStars[k];
+localStorage.setItem(STARS_KEY, JSON.stringify(setterStars));
+return setterStars[k];
 }
 
-function flash(text){
-  const t = $("toast");
-  t.textContent = text;
-  t.classList.add("show");
-  setTimeout(()=>t.classList.remove("show"),360);
-}
-
-function answerLetterCount(ans){
-  return String(ans || "").match(/[A-Za-z]/g)?.length || 0;
-}
-
+/* Enumeration from answer incl hyphens (6-2-3) */
 function getEnum(ans){
-  const s = String(ans || "").trim();
-  if (!s) return "";
-  const parts = s.split(/\s+/).filter(Boolean).map(word =>
-    word.split("-").filter(Boolean).map(part =>
-      (part.match(/[A-Za-z]/g) || []).length
-    ).join("-")
-  );
-  return `(${parts.join(",")})`;
+const s = String(ans||"").trim();
+if (!s) return "";
+const parts = s.split(/\s+/).filter(Boolean).map(word=>{
+const hy = word.split('-').filter(Boolean).map(p => (p.match(/[A-Za-z]/g)||[]).length);
+return hy.join('-');
+});
+return parts.length ? `(${parts.join(',')})` : "";
 }
 
-function getMask(ans){
-  return String(ans || "").replace(/[A-Za-z]/g,"█");
+function getLetterCount(ans){
+const e = getEnum(ans);
+return e ? e.replace(/[()]/g, "") : "";
 }
 
+/* Correct-length answer mask */
+function getAnswerMask(ans){
+return String(ans || "").replace(/[A-Za-z]/g, "█");
+}
+
+/* Safe hint display */
 function getHintText(raw){
-  if (!raw) return "";
-  try{
-    const parsed = JSON.parse(raw);
-    if (Array.isArray(parsed)){
-      return parsed.map(h => h && h.text ? String(h.text).trim() : "")
-        .filter(Boolean)
-        .join("\n\n");
-    }
-  }catch{}
-  return String(raw).trim();
+if (!raw) return "";
+
+try{
+const parsed = JSON.parse(raw);
+if (Array.isArray(parsed)){
+return parsed
+.map(h => h && h.text ? String(h.text).trim() : "")
+.filter(Boolean)
+.join("\n\n");
+}
+} catch {}
+
+return String(raw).trim();
 }
 
+/* Reveal order for output */
 function getRevealOrder(ans){
-  const n = answerLetterCount(ans);
-  const orders = {
-    3:"2,1,0",
-    4:"2,1,0,3",
-    5:"2,1,0,3,4",
-    6:"2,1,5,0,3,4",
-    7:"2,1,5,0,3,6,4",
-    8:"7,2,1,5,0,3,6,4",
-    9:"7,2,1,5,8,0,3,6,4",
-    10:"7,9,2,1,5,8,0,3,6,4"
-  };
-  return orders[n] || "";
+const n = answerLetterCount(ans);
+const orders = {
+3:  "2,1,0",
+4:  "2,1,0,3",
+5:  "2,1,0,3,4",
+6:  "2,1,5,0,3,4",
+7:  "2,1,5,0,3,6,4",
+8:  "7,2,1,5,0,3,6,4",
+9:  "7,2,1,5,8,0,3,6,4",
+10: "7,9,2,1,5,8,0,3,6,4"
+};
+return orders[n] || "";
 }
 
+/* ===================== HARD FILTERS ===================== */
+function answerLetterCount(ans){
+return String(ans || "").match(/[A-Za-z]/g)?.length || 0;
+}
 function answerHasOnlyLettersAndSpaces(ans){
-  return /^[A-Za-z ]+$/.test(String(ans || "").trim());
+return /^[A-Za-z ]+$/.test(String(ans || "").trim());
+}
+function applyHardFilters(list){
+for (const c of list){
+if (!c || c.Assessment) continue;
+
+const clueText = String(c.Clue || "").trim();
+if (clueText.length >= 80){
+c.Assessment = "Filtered";
+continue;
 }
 
-function applyHardFilters(){
-  for (const c of allClues){
-    if (c.Assessment) continue;
-    const n = answerLetterCount(c.Answer);
+const ans = String(c.Answer || "").trim();
+if (!ans) continue;
 
-    if (
-      c.Clue.length >= 80 ||
-      !answerHasOnlyLettersAndSpaces(c.Answer) ||
-      (n > 0 && n < 3) ||
-      n > 10
-    ){
-      c.Assessment = "Filtered";
+if (!answerHasOnlyLettersAndSpaces(ans)){
+c.Assessment = "Filtered";
+continue;
+}
+
+const n = answerLetterCount(ans);
+if (n > 0 && n < 3){
+c.Assessment = "Filtered";
+continue;
+}
+if (n > 10){
+c.Assessment = "Filtered";
+continue;
+}
+}
+}
+
+/* ===================== DATA LOAD ===================== */
+function updateLoadButton(){
+  const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
+document.getElementById("loadBtn").textContent = hasBatch ? "Replace CSV" : "Load CSV";
+}
+
+function showNoBatch(){
+allClues = [];
+queue = [];
+currentIndex = 0;
+card.style.display = "block";
+card.innerHTML = "<p class='clueLine'><strong>No CSV loaded.</strong><br><br>Tap Load CSV below to choose a clue file.</p>";
+updateUI();
+updateLoadButton();
+}
+
+/* Flexible CSV headers: ignore case, spaces, underscores and hyphens. */
+function normalizeHeader(name){
+  return String(name).replace(/^\uFEFF/, "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+}
+
+function csvValue(row, ...aliases){
+  for (const alias of aliases){
+    const value = String(row[normalizeHeader(alias)] ?? "").trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+/* Store clue text without trailing numeric crossword enumerations. */
+function stripEnumeration(clue){
+  return String(clue).trim().replace(/(?:\s*\(\s*\d+(?:\s*[,\-–—]\s*\d+)*\s*\))+\s*$/, "").trim();
+}
+
+function rowsToClues(rows){
+  const hasAI = rows.some(row => Object.keys(row).some(key => normalizeHeader(key) === "ainote"));
+  const normalized = rows.map(r => {
+    const row = Object.create(null);
+    for (const [key, value] of Object.entries(r)){
+      const k = normalizeHeader(key);
+      if (!row[k] || !String(row[k]).trim()) row[k] = value;
     }
-  }
-}
-
-async function fetchCSVText(){
-  const bust = `&_=${Date.now()}`;
-  const direct = `${SHEET_URL}${SHEET_URL.includes("?") ? "&" : "?"}${bust.replace(/^&/,"")}`;
-  const fall1 = "https://r.jina.ai/http://" + direct.replace(/^https?:\/\//,"");
-  const fall2 = "https://r.jina.ai/https://" + direct.replace(/^https?:\/\//,"");
-
-  const tries = [direct, fall2, fall1];
-
-  for (const url of tries){
-    try{
-      const res = await fetch(url, { cache:"no-store" });
-      const text = await res.text();
-      if (text && text.length > 20) return text;
-    }catch(e){}
-  }
-
-  throw new Error("Unable to fetch CSV");
-}
-
-async function load(){
-  $("status").textContent = "Loading";
-  try{
-    const text = await fetchCSVText();
-    const parsed = Papa.parse(text, { header:true, skipEmptyLines:true });
-
-    allClues = (parsed.data || []).map(r => {
-      const id = String(r.id || r.Id || r.ID || "").trim();
-      const saved = progress.byId[id] || {};
-
-      return {
-        Id: id,
-        Clue: String(r.clue || r.Clue || "").trim(),
-        Answer: String(r.answer || r.Answer || "").trim(),
-        Writer: String(r.setter_name || r.Writer || r.setter || "").trim(),
-        Hints: String(r.hints || r.Hints || "").trim(),
-        CreatorUserId: String(r.creator_user_id || r.CreatorUserId || r["Creator User ID"] || "").trim(),
-        SetterSocialHandles: String(r.setter_social_handles || r["Social Handles"] || r.social_handles || "").trim(),
-        WorkshopCirclePostUrl: String(r.workshop_circle_post_url || r["Play Link"] || r.play_link || "").trim(),
-        Assessment: String(saved.Assessment || "").trim(),
-        Note: String(saved.Note || "").trim(),
-        UpdatedAt: Number(saved.UpdatedAt || 0) || 0
-      };
-    }).filter(c => c.Id && c.Clue && c.Answer);
-
-    applyHardFilters();
-    rebuildQueue();
-    render();
-    $("status").textContent = `${allClues.length} loaded`;
-  }catch(e){
-    console.error(e);
-    $("card").innerHTML = `
-      <div class="meta"><span>Error</span></div>
-      <div class="clue">Could not load clues.</div>
-      <button class="answer show" onclick="load()">Tap to retry</button>
-    `;
-    $("status").textContent = "Load error";
-  }
-}
-
-function score(c){
-  let s = 0;
-  if (isStarSetter(c.Writer)) s += 10000;
-  if (!c.Note) s += 180;
-  if (c.Clue.length < 55) s += 80;
-  if (c.Clue.length > 68) s -= 60;
-  s += Math.max(0, 10 - answerLetterCount(c.Answer));
-  return s;
-}
-
-function rebuildQueue(){
-  const search = $("searchInput").value.trim().toLowerCase();
-
-  queue = allClues.filter(c => !c.Assessment).filter(c => {
-    if (viewMode === "stars" && !isStarSetter(c.Writer)) return false;
-    if (viewMode === "unnoted" && c.Note) return false;
-
-    if (search){
-      const haystack = `${c.Clue} ${c.Answer} ${c.Writer}`.toLowerCase();
-      if (!haystack.includes(search)) return false;
-    }
-
-    return true;
+    return row;
   });
+  const originalId = r => csvValue(r, "id", "clue_id", "parent_clue_id");
+  const reserved = new Set(normalized.map(originalId).filter(Boolean));
+  const used = new Set();
+  return normalized.map((r, index)=>{
+    const parentId = originalId(r);
+    const clue = stripEnumeration(csvValue(r, "clue", "clue_text", "question"));
+    const ans = csvValue(r, "answer", "solution");
+    const writer = csvValue(r, "setter_name", "setter", "writer", "author", "writer_name", "author_name", "compiler", "compiler_name");
+    if (!clue || !ans) return null;
 
-  if (viewMode === "priority"){
-    queue.sort((a,b) => score(b) - score(a));
-  }
-
-  currentIndex = Math.min(currentIndex, Math.max(0, queue.length - 1));
-  revealState = 0;
-  syncViewButtons();
-  updateStats();
+    // Deterministic for the saved CSV, including duplicate clues and IDs.
+    // Keep existing genuine IDs for backwards-compatible saved progress.
+    let id = parentId;
+    if (!id || used.has(id)){
+      id = `__cluesmash_row_${index + 1}`;
+      while (reserved.has(id) || used.has(id)) id += "_";
+    }
+    used.add(id);
+    const saved = Object.prototype.hasOwnProperty.call(progress.byId, id) ? progress.byId[id] : {};
+    return {
+      Id: id,
+      ParentClueId: parentId,
+      HasAI: hasAI,
+      AIThoughts: hasAI ? [csvValue(r,"ai_assessment"), csvValue(r,"ai_note")].filter(Boolean).join("\n").replace(/\r\n?/g,"\n") : "",
+      Clue: clue,
+      Answer: ans,
+      Writer: writer,
+      Hints: csvValue(r, "hints", "hint"),
+      CreatorUserId: csvValue(r, "creator_user_id"),
+      SetterSocialHandles: csvValue(r, "setter_social_handles", "social_handles"),
+      WorkshopCirclePostUrl: csvValue(r, "workshop_circle_post_url", "play_link"),
+Assessment: String(saved.Assessment || "").trim(),
+Note: String(saved.Note || "").trim(),
+UpdatedAt: Number(saved.UpdatedAt || 0) || 0
+};
+  }).filter(Boolean);
 }
 
-function current(){
-  return queue[currentIndex];
+function parseCSVText(text){
+const parsed = Papa.parse(text, { header: true, skipEmptyLines: true });
+const rows = Array.isArray(parsed.data) ? parsed.data : [];
+const clues = rowsToClues(rows);
+return { rows, clues, errors: parsed.errors || [] };
+}
+
+function loadCSVText(text){
+card.style.display = "block";
+card.innerHTML = "<p class='clueLine'>Loading…</p>";
+
+const result = parseCSVText(text);
+if (!result.rows.length || !result.clues.length){
+card.innerHTML = "<p class='clueLine'>No valid clue rows found.</p>";
+return false;
+}
+
+allClues = result.clues;
+applyHardFilters(allClues);
+
+syncTabs();
+rebuildQueue();
+render();
+updateLoadButton();
+return true;
+}
+
+function loadSavedBatch(){
+const text = localStorage.getItem(BATCH_CSV_KEY);
+if (!text){
+showNoBatch();
+return;
+}
+
+if (!loadCSVText(text)){
+showNoBatch();
+}
+}
+
+function chooseCSV(){
+document.getElementById("csvFileInput").click();
+}
+
+function handleCSVFile(file){
+if (!file) return;
+
+const reader = new FileReader();
+reader.onload = ()=>{
+const text = String(reader.result || "");
+const parsed = parseCSVText(text);
+
+if (!parsed.rows.length || !parsed.clues.length){
+alert("That CSV does not contain any valid clue rows. The current batch has not been changed.");
+return;
+}
+
+    const hasBatch = allClues.length > 0 || !!localStorage.getItem(BATCH_CSV_KEY);
+if (hasBatch && !confirm("Replace the current CSV? This will clear the current assessments and notes. Setter stars will stay.")){
+return;
+}
+
+/* New file = new review batch. Clear old batch progress, keep setter stars. */
+localStorage.removeItem(PROGRESS_KEY);
+localStorage.removeItem(VIEW_KEY);
+localStorage.removeItem(LAST_EXPORT_KEY);
+    progress = { byId:Object.create(null) };
+viewMode = "all";
+history.length = 0;
+
+try{
+localStorage.setItem(BATCH_CSV_KEY, text);
+localStorage.setItem(BATCH_NAME_KEY, file.name || "clues.csv");
+}catch(e){
+console.error(e);
+alert("The CSV loaded, but your browser could not save it for next time. It may need to be loaded again after closing the app.");
+}
+
+syncTabs();
+loadCSVText(text);
+};
+
+reader.onerror = ()=>{
+alert("Unable to read that CSV file. The current batch has not been changed.");
+};
+
+reader.readAsText(file);
+}
+
+/* ===================== QUEUE / RENDER ===================== */
+function rebuildQueue(){
+queue = allClues.filter(c => !c.Assessment);
+if (viewMode === "stars"){
+queue = queue.filter(c => isStarSetter(c.Writer));
+}
+currentIndex = 0;
+updateUI();
 }
 
 function render(){
-  updateStats();
-  renderPreview();
-
-  const c = current();
-
-  if (!c){
-    $("card").innerHTML = `
-      <div class="meta"><span>Queue empty</span></div>
-      <div class="clue">No clues left in this view.</div>
-      <button class="answer show" onclick="setView('all')">Show all</button>
-    `;
-    $("noteText").value = "";
-    return;
-  }
-
-  $("noteText").value = c.Note || "";
-
-  $("card").innerHTML = `
-    <div class="meta">
-      <span>${currentIndex + 1} / ${queue.length}</span>
-      <span>${answerLetterCount(c.Answer)} letters</span>
-    </div>
-
-    <div class="clue">
-      ${escapeHTML(c.Clue)}
-      <span class="enum">${escapeHTML(getEnum(c.Answer))}</span>
-    </div>
-
-    <button class="answer" id="answerBtn">${escapeHTML(getMask(c.Answer))}</button>
-
-    <div class="writer">
-      <span>${escapeHTML(c.Writer || "Unknown setter")}</span>
-      <span>${isStarSetter(c.Writer) ? "★ Starred" : "☆ Not starred"}</span>
-    </div>
-  `;
-
-  $("answerBtn").onclick = revealNext;
+if (!queue.length){
+card.style.display = "block";
+card.innerHTML = (viewMode === "stars")
+? "<p class='clueLine'><strong>No starred clues left.</strong></p>"
+: "<p class='clueLine'><strong>No clues left.</strong></p>";
+return;
 }
 
-function revealNext(){
-  const c = current();
-  if (!c) return;
+const c = queue[currentIndex];
+const enumText = getEnum(c.Answer);
+const maskText = getAnswerMask(c.Answer);
+const hintText = getHintText(c.Hints);
 
-  const btn = $("answerBtn");
-  const hint = getHintText(c.Hints);
+const starred = isStarSetter(c.Writer);
+const starChar = starred ? "★" : "☆";
+const starClass = starred ? "starred" : "unstarred";
 
-  if (revealState === 0 && hint){
-    btn.className = "answer hint";
-    btn.textContent = hint;
-    revealState = 1;
-  } else if (revealState < 2){
-    btn.className = "answer show";
-    btn.textContent = c.Answer;
-    revealState = 2;
-  } else {
-    btn.className = "answer";
-    btn.textContent = getMask(c.Answer);
-    revealState = 0;
-  }
+card.style.display = "block";
+card.innerHTML = `
+   <p class="clueLine">
+     ${escapeHTML(c.Clue)}
+     <span class="enum">${escapeHTML(enumText)}</span>
+   </p>
+
+   <p class="answerLine">
+     <span id="answer" data-answer="${escapeHTMLAttr(c.Answer)}">${escapeHTML(maskText)}</span>
+   </p>
+
+   <p id="writer" title="Long-press to star/unstar setter">
+     ${escapeHTML(c.Writer)}
+     <span class="setterStar ${starClass}" id="writerStar">${starChar}</span>
+   </p>
+ `;
+
+const ansEl = document.getElementById("answer");
+let revealState = 0; // 0 = masked, 1 = hint, 2 = answer
+
+ansEl.addEventListener("click", ()=>{
+buzz(10);
+
+if (revealState === 0){
+if (hintText){
+ansEl.classList.remove("revealed");
+ansEl.classList.add("hintShown");
+ansEl.textContent = hintText;
+revealState = 1;
+} else {
+ansEl.classList.remove("hintShown");
+ansEl.classList.add("revealed");
+ansEl.textContent = c.Answer;
+revealState = 2;
 }
 
-function saveCurrentNote(){
-  const c = current();
-  if (!c) return;
+} else if (revealState === 1){
+ansEl.classList.remove("hintShown");
+ansEl.classList.add("revealed");
+ansEl.textContent = c.Answer;
+revealState = 2;
 
-  const text = $("noteText").value || "";
-  if (text === c.Note) return;
+} else {
+ansEl.classList.remove("revealed");
+ansEl.classList.remove("hintShown");
+ansEl.textContent = getAnswerMask(c.Answer);
+revealState = 0;
+}
+});
 
-  c.Note = text;
-  c.UpdatedAt = Date.now();
-
-  if (!progress.byId[c.Id]) progress.byId[c.Id] = {};
-  progress.byId[c.Id].Note = c.Note;
-  progress.byId[c.Id].UpdatedAt = c.UpdatedAt;
-
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+attachWriterLongPress();
+updateUI();
 }
 
-function record(value){
-  const c = current();
-  if (!c) return;
+/* ===================== ACTIONS ===================== */
+function record(val){
+if (!queue[currentIndex]) return;
+const c = queue[currentIndex];
 
-  saveCurrentNote();
+const now = Date.now();
+c.Assessment = val;
+c.UpdatedAt = now;
 
-  c.Assessment = value;
-  c.UpdatedAt = Date.now();
+progress.byId[c.Id] = {
+Assessment: val,
+Note: c.Note || "",
+UpdatedAt: now
+};
+localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 
-  progress.byId[c.Id] = {
-    Assessment: value,
-    Note: c.Note || "",
-    UpdatedAt: c.UpdatedAt
-  };
+history.push(c.Id);
 
-  localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
-
-  history.push(c.Id);
-  flash(value === "No" ? "×" : value === "Workshop" ? "?" : "✓");
-
-  rebuildQueue();
-  render();
-}
-
-function skip(){
-  if (!queue.length) return;
-  currentIndex = (currentIndex + 1) % queue.length;
-  render();
+rebuildQueue();
+render();
 }
 
 function undo(){
-  const id = history.pop();
-  if (!id) return;
+const lastId = history.pop();
+if (!lastId) return;
 
-  const c = allClues.find(x => x.Id === id);
-  if (c){
-    c.Assessment = "";
-    c.UpdatedAt = 0;
-  }
+const master = allClues.find(x => x.Id === lastId);
+if (master) {
+master.Assessment = "";
+master.UpdatedAt = 0;
+}
 
-  if (progress.byId[id]){
-    delete progress.byId[id].Assessment;
-    delete progress.byId[id].UpdatedAt;
-    if (!progress.byId[id].Note) delete progress.byId[id];
-  }
+if (progress.byId[lastId]) {
+delete progress.byId[lastId].Assessment;
+delete progress.byId[lastId].UpdatedAt;
+if (!progress.byId[lastId].Note) delete progress.byId[lastId];
+}
+localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
+
+rebuildQueue();
+render();
+}
+
+/* ===================== EXPORT ===================== */
+function exportCSV(){
+const choice = prompt(
+"Export options:\n\n" +
+"• Press Enter for NEW (since last export)\n" +
+"• Type ASSESSED for all assessed (includes Filtered)\n" +
+"• Type ALL for everything",
+""
+);
+
+const raw = String(choice || "").trim().toLowerCase();
+const mode =
+raw === "all" ? "all" :
+raw === "assessed" ? "assessed" :
+"new";
+
+const lastExportedAt = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0) || 0;
+
+let rowsSource = [];
+if (mode === "all"){
+rowsSource = allClues;
+} else if (mode === "assessed"){
+rowsSource = allClues.filter(c => c.Assessment || c.Note);
+} else {
+rowsSource = allClues.filter(c => (Number(c.UpdatedAt || 0) > lastExportedAt));
+}
+
+const rows = rowsSource.map(c => ({
+clue_text: `${c.Clue} ${getEnum(c.Answer)}`,
+answer: c.Answer,
+letter_reveal_order: getRevealOrder(c.Answer),
+hints: c.Hints,
+creator_user_id: c.CreatorUserId,
+setter_name: c.Writer,
+setter_social_handles: c.SetterSocialHandles,
+    parent_clue_id: c.ParentClueId,
+workshop_circle_post_url: c.WorkshopCirclePostUrl,
+assessment: c.Assessment,
+note: c.Note
+}));
+
+const csv = Papa.unparse(rows);
+const blob = new Blob(['\ufeff' + csv], { type: "text/csv;charset=utf-8;" });
+const a = document.createElement("a");
+a.href = URL.createObjectURL(blob);
+
+const stamp = new Date().toISOString().replace(/[:]/g,"").slice(0,15);
+a.download =
+mode === "all" ? `clues_all_${stamp}.csv` :
+mode === "assessed" ? `clues_assessed_${stamp}.csv` :
+`clues_new_${stamp}.csv`;
+
+a.click();
+
+if (mode === "new"){
+localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
+}
+}
+
+/* ===================== NOTES ===================== */
+const thoughtsBtn = document.getElementById("showThoughts");
+const draft = document.getElementById("noteText");
+let noteClue = null;
+function updateThoughtsButton(){
+  thoughtsBtn.hidden = !noteClue?.HasAI;
+  const thoughts = noteClue?.AIThoughts || "";
+  const inserted = !!thoughts && draft.value.includes(thoughts);
+  thoughtsBtn.disabled = !thoughts || inserted;
+  thoughtsBtn.textContent = !thoughts ? "No AI thoughts" : inserted ? "Thoughts added" : "Show AI thoughts";
+}
+draft.addEventListener("input",updateThoughtsButton);
+thoughtsBtn.addEventListener("click",()=>{
+  if(!noteClue || !noteClue.AIThoughts || thoughtsBtn.disabled) return;
+  draft.value = (draft.value.trim() ? draft.value + "\n\n" : "") + noteClue.AIThoughts;
+  draft.scrollTop = draft.scrollHeight;
+  updateThoughtsButton();
+});
+function openNote(){
+  if (!queue[currentIndex]) return;
+  if (card.className.startsWith("swipe-")) return;
+  noteClue = queue[currentIndex];
+  draft.value = noteClue.Note || "";
+  updateThoughtsButton();
+  document.getElementById("noteOverlay").style.display = "block";
+  document.body.classList.add("modal-open");
+}
+
+function saveNote(){
+  if (!noteClue) return;
+  const c = noteClue;
+  noteClue = null;
+
+  c.Note = document.getElementById("noteText").value || "";
+
+  const now = Date.now();
+  c.UpdatedAt = now;
+
+  if (!progress.byId[c.Id]) progress.byId[c.Id] = {};
+  progress.byId[c.Id].Note = c.Note;
+  progress.byId[c.Id].UpdatedAt = now;
 
   localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress));
 
-  rebuildQueue();
-  render();
-  flash("↩");
+  document.getElementById("noteOverlay").style.display = "none";
+  document.body.classList.remove("modal-open");
 }
 
-function updateStats(){
-  const counts = { No:0, Workshop:0, Perfect:0 };
-
-  allClues.forEach(c => {
-    if (counts[c.Assessment] !== undefined) counts[c.Assessment]++;
-  });
-
-  $("leftCount").textContent = queue.length;
-  $("noCount").textContent = counts.No;
-  $("workshopCount").textContent = counts.Workshop;
-  $("perfectCount").textContent = counts.Perfect;
-
-  const total = allClues.length || 1;
-  const done = total - queue.length;
-  $("progressBar").style.width = Math.max(0, Math.min(100, done / total * 100)) + "%";
-}
-
-function syncViewButtons(){
-  document.querySelectorAll(".chip[data-view]").forEach(btn => {
-    btn.classList.toggle("active", btn.dataset.view === viewMode);
-  });
-}
-
-function renderPreview(){
-  const box = $("preview");
-  box.innerHTML = "";
-
-  queue.slice(currentIndex + 1, currentIndex + 4).forEach(c => {
-    const div = document.createElement("div");
-    div.className = "mini";
-    div.innerHTML = `
-      <b>${escapeHTML(c.Writer || "Unknown")}</b>
-      ${escapeHTML(c.Clue.slice(0, 90))}${c.Clue.length > 90 ? "…" : ""}
-    `;
-    box.appendChild(div);
-  });
-}
-
-function setView(view){
-  saveCurrentNote();
-  viewMode = view;
-  localStorage.setItem(VIEW_KEY, viewMode);
-  currentIndex = 0;
-  rebuildQueue();
-  render();
-}
-
-function exportCSV(){
-  saveCurrentNote();
-
-  const choice = prompt(
-    "Export options:\n\nPress Enter for NEW (since last export)\nType ASSESSED for all assessed (includes Filtered)\nType ALL for everything",
-    ""
-  );
-
-  const raw = String(choice || "").trim().toLowerCase();
-  const mode = raw === "all" ? "all" : raw === "assessed" ? "assessed" : "new";
-  const lastExportedAt = Number(localStorage.getItem(LAST_EXPORT_KEY) || 0) || 0;
-
-  let source;
-  if (mode === "all"){
-    source = allClues;
-  } else if (mode === "assessed"){
-    source = allClues.filter(c => c.Assessment || c.Note);
-  } else {
-    source = allClues.filter(c => Number(c.UpdatedAt || 0) > lastExportedAt);
-  }
-
-  const rows = source.map(c => ({
-    clue_text: `${c.Clue} ${getEnum(c.Answer)}`,
-    answer: c.Answer,
-    letter_reveal_order: getRevealOrder(c.Answer),
-    hints: c.Hints,
-    creator_user_id: c.CreatorUserId,
-    setter_name: c.Writer,
-    setter_social_handles: c.SetterSocialHandles,
-    parent_clue_id: c.Id,
-    workshop_circle_post_url: c.WorkshopCirclePostUrl,
-    assessment: c.Assessment,
-    note: c.Note
-  }));
-
-  const csv = Papa.unparse(rows);
-  const blob = new Blob(["\ufeff" + csv], { type:"text/csv;charset=utf-8;" });
-  const a = document.createElement("a");
-  const stamp = new Date().toISOString().replace(/[:]/g,"").slice(0,15);
-
-  a.href = URL.createObjectURL(blob);
-  a.download = `clues_${mode}_${stamp}.csv`;
-  a.click();
-
-  if (mode === "new"){
-    localStorage.setItem(LAST_EXPORT_KEY, String(Date.now()));
-  }
-}
-
-function resetProgress(){
-  if (!confirm("Reset assessments and notes? Stars stay.")) return;
-
-  localStorage.removeItem(PROGRESS_KEY);
-  localStorage.removeItem(LAST_EXPORT_KEY);
-
-  progress = { byId:{} };
-
-  allClues.forEach(c => {
-    c.Assessment = "";
-    c.Note = "";
-    c.UpdatedAt = 0;
-  });
-
-  applyHardFilters();
-  rebuildQueue();
-  render();
-}
-
-$("btnNo").onclick = () => record("No");
-$("btnWorkshop").onclick = () => record("Workshop");
-$("btnPerfect").onclick = () => record("Perfect");
-$("btnReveal").onclick = revealNext;
-$("btnSkip").onclick = skip;
-$("btnUndo").onclick = undo;
-$("exportBtn").onclick = exportCSV;
-$("resetBtn").onclick = resetProgress;
-
-$("noteText").addEventListener("blur", saveCurrentNote);
-
-$("searchInput").addEventListener("input", () => {
-  currentIndex = 0;
-  rebuildQueue();
-  render();
+/* ===================== UI UPDATES ===================== */
+function updateUI(){
+const counts = { No:0, Workshop:0, Perfect:0 };
+allClues.forEach(c=>{
+if (counts[c.Assessment] !== undefined) counts[c.Assessment]++;
 });
 
-document.querySelectorAll(".chip[data-view]").forEach(btn => {
-  btn.onclick = () => setView(btn.dataset.view);
+assessmentCounts.textContent = `No: ${counts.No} | Workshop: ${counts.Workshop} | Perfect: ${counts.Perfect}`;
+
+const remaining = queue.length;
+progressCount.textContent = remaining === 1 ? "1 left" : `${remaining} left`;
+
+const total = allClues.length || 1;
+const done = total - remaining;
+const pct = Math.max(0, Math.min(100, (done / total) * 100));
+progressBar.style.width = pct + "%";
+}
+
+function syncTabs(){
+document.querySelectorAll(".tab").forEach(t=>{
+t.classList.toggle("active", t.dataset.view === viewMode);
+});
+}
+
+/* ===================== ANIMATION + SWIPES ===================== */
+function animateSwipe(dir, cb){
+if (noteClue) return;
+buzz(20);
+card.classList.add(`swipe-${dir}`);
+flashEmoji({left:"❌", right:"💡", down:"⭐"}[dir] || "");
+setTimeout(()=>{
+card.className = "";
+cb();
+}, 380);
+}
+
+const mc = new Hammer(document.body);
+mc.get("swipe").set({ direction: Hammer.DIRECTION_ALL });
+mc.on("swipeleft",  ()=> animateSwipe("left",  ()=>record("No")));
+mc.on("swiperight", ()=> animateSwipe("right", ()=>record("Workshop")));
+mc.on("swipedown",  ()=> animateSwipe("down",  ()=>record("Perfect")));
+
+/* ===================== LONG PRESS: TOGGLE SETTER STAR ===================== */
+let writerPressHammer = null;
+function attachWriterLongPress(){
+const wEl = document.getElementById("writer");
+if (!wEl) return;
+
+try { writerPressHammer && writerPressHammer.destroy(); } catch {}
+writerPressHammer = new Hammer(wEl);
+writerPressHammer.add(new Hammer.Press({ time: 450 }));
+
+let pressed = false;
+writerPressHammer.on("press", ()=>{
+pressed = true;
+buzz(12);
+
+const c = queue[currentIndex];
+if (!c) return;
+
+const nowStarred = toggleStarSetter(c.Writer);
+
+flashEmoji(nowStarred ? "★" : "☆");
+
+rebuildQueue();
+render();
+
+setTimeout(()=>{ pressed = false; }, 0);
 });
 
-document.addEventListener("keydown", e => {
-  if (["INPUT","TEXTAREA"].includes(document.activeElement.tagName)) return;
+wEl.addEventListener("click", (e)=>{
+if (pressed){
+e.preventDefault();
+e.stopPropagation();
+}
+});
+}
 
-  if (e.key === "1") record("No");
-  if (e.key === "2") record("Workshop");
-  if (e.key === "3") record("Perfect");
+/* ===================== BUTTON WIRING ===================== */
+document.getElementById("btnNo").addEventListener("click", ()=> animateSwipe("left",  ()=>record("No")));
+document.getElementById("btnWorkshop").addEventListener("click", ()=> animateSwipe("right", ()=>record("Workshop")));
+document.getElementById("btnPerfect").addEventListener("click", ()=> animateSwipe("down",  ()=>record("Perfect")));
+document.getElementById("btnNote").addEventListener("click", openNote);
+document.getElementById("btnUndo").addEventListener("click", undo);
 
-  if (e.key === " "){
-    e.preventDefault();
-    revealNext();
-  }
-
-  if (e.key === "ArrowRight") skip();
-  if (e.key.toLowerCase() === "u") undo();
+document.getElementById("exportBtn").addEventListener("click", exportCSV);
+document.getElementById("loadBtn").addEventListener("click", chooseCSV);
+document.getElementById("csvFileInput").addEventListener("change", (e)=>{
+const file = e.target.files && e.target.files[0];
+handleCSVFile(file);
+e.target.value = "";
 });
 
-seedStars();
-load();
+document.getElementById("noteSaveBtn").addEventListener("click", saveNote);
+
+/* Tabs */
+document.querySelectorAll(".tab").forEach(t=>{
+t.addEventListener("click", ()=>{
+viewMode = t.dataset.view;
+localStorage.setItem(VIEW_KEY, viewMode);
+syncTabs();
+rebuildQueue();
+render();
+});
+});
+
+/* ===================== SAFE HTML ESCAPES ===================== */
+function escapeHTML(s){
+return String(s||"")
+.replaceAll("&","&amp;")
+.replaceAll("<","&lt;")
+.replaceAll(">","&gt;")
+.replaceAll('"',"&quot;")
+.replaceAll("'","&#039;");
+}
+function escapeHTMLAttr(s){
+return escapeHTML(s).replaceAll("`","&#096;");
+}
+
+/* Init */
+syncTabs();
+window.onload = loadSavedBatch;
 </script>
 </body>
 </html>
